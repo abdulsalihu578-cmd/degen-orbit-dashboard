@@ -1,0 +1,193 @@
+import { useMemo, useState } from "react";
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
+
+export function Panel({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string | undefined }) {
+  return (
+    <section className={cn("rounded-xl border border-border bg-card p-4 md:p-5", className)}>
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function Change({ v }: { v: number }) {
+  const up = v >= 0;
+  return (
+    <span className={cn("inline-flex items-center gap-1 font-mono text-xs", up ? "text-success" : "text-destructive")}>
+      {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+      {fmtPct(v)}
+    </span>
+  );
+}
+
+function Stat({ label, value, change }: { label: string; value: string; change?: number }) {
+  return (
+    <div className="rounded-lg border border-border bg-muted/40 p-3">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="mt-1 font-mono text-lg font-semibold">{value}</p>
+      {change !== undefined && <Change v={change} />}
+    </div>
+  );
+}
+
+export function PortfolioOverview() {
+  const total = holdings.reduce((s, h) => s + h.value, 0);
+  return (
+    <Panel title="Portfolio overview" action={<span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">SIMULATED</span>}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs text-muted-foreground">Total value</p>
+          <p className="font-mono text-3xl font-bold">{fmtUsd(total)}</p>
+          <Change v={8.6} />
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-right">
+          <Stat label="30d PnL" value="+$4,182" change={41.2} />
+          <Stat label="Win rate" value="64%" />
+        </div>
+      </div>
+      <div className="mt-4 h-44">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={portfolioHistory}>
+            <defs>
+              <linearGradient id="pv" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.4} />
+                <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <XAxis dataKey="day" hide />
+            <YAxis hide domain={["dataMin - 500", "dataMax + 500"]} />
+            <Tooltip contentStyle={{ background: "var(--popover)", border: "1px solid var(--border)", borderRadius: 8 }} formatter={(v: number) => fmtUsd(v)} />
+            <Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} fill="url(#pv)" />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-4 divide-y divide-border">
+        {holdings.map((h) => (
+          <li key={h.symbol} className="flex items-center justify-between py-2.5">
+            <div className="flex items-center gap-3">
+              <div className="grid h-8 w-8 place-items-center rounded-full bg-accent font-mono text-[10px] font-bold">{h.symbol.slice(0, 3)}</div>
+              <div>
+                <p className="text-sm font-medium">{h.symbol}</p>
+                <p className="font-mono text-xs text-muted-foreground">{h.amount.toLocaleString()}</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="font-mono text-sm">{fmtUsd(h.value)}</p>
+              <Change v={h.change24h} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  );
+}
+
+export function MarketOverview() {
+  const movers = [...tokens].sort((a, b) => b.change24h - a.change24h).slice(0, 4);
+  return (
+    <Panel title="Market overview">
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <Stat label="SOL" value={fmtUsd(market.solPrice)} change={market.solChange} />
+        <Stat label="Meme market cap" value={fmtUsd(market.memeMcap)} change={market.memeMcapChange} />
+        <Stat label="DEX volume 24h" value={fmtUsd(market.dexVolume)} />
+        <Stat label="New launches" value={market.newLaunches.toLocaleString()} />
+      </div>
+      <div className="mt-4">
+        <div className="mb-1 flex justify-between text-xs text-muted-foreground">
+          <span>Sentiment</span>
+          <span className="font-mono text-foreground">{market.sentiment} · Greed</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div className="h-full rounded-full bg-brand" style={{ width: `${market.sentiment}%` }} />
+        </div>
+      </div>
+      <p className="mt-5 mb-2 text-xs text-muted-foreground">Top movers (24h)</p>
+      <div className="grid grid-cols-2 gap-2">
+        {movers.map((t) => (
+          <div key={t.symbol} className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+            <span className="text-sm font-medium">{t.symbol}</span>
+            <Change v={t.change24h} />
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+const riskStyle: Record<Token["risk"], string> = {
+  Low: "bg-success/15 text-success",
+  Medium: "bg-warning/15 text-warning",
+  High: "bg-destructive/15 text-destructive",
+};
+const signalStyle: Record<Token["signal"], string> = {
+  Buy: "bg-primary text-primary-foreground",
+  Watch: "bg-secondary text-secondary-foreground",
+  Avoid: "bg-destructive/20 text-destructive",
+};
+
+export function TokenScanner({ className }: { className?: string }) {
+  const [q, setQ] = useState("");
+  const [risk, setRisk] = useState<"All" | Token["risk"]>("All");
+  const list = useMemo(
+    () =>
+      tokens
+        .filter((t) => (risk === "All" || t.risk === risk) && (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
+        .sort((a, b) => b.aiScore - a.aiScore),
+    [q, risk],
+  );
+  return (
+    <Panel className={className} title="Token scanner" action={<Sparkles className="h-4 w-4 text-primary" />}>
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search token or paste mint…" className="pl-9" />
+        </div>
+        <div className="flex gap-1 overflow-x-auto">
+          {(["All", "Low", "Medium", "High"] as const).map((r) => (
+            <button key={r} onClick={() => setRisk(r)} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", risk === r ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-2">
+        {list.map((t) => (
+          <div key={t.symbol} className="grid grid-cols-[1fr_auto] gap-3 rounded-lg border border-border bg-muted/30 p-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center">
+            <div className="flex items-center gap-3">
+              <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono text-xs font-bold" style={{ background: `conic-gradient(var(--primary) ${t.aiScore * 3.6}deg, var(--muted) 0)` }}>
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-card">{t.aiScore}</span>
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{t.symbol} <span className="font-normal text-muted-foreground">{t.name}</span></p>
+                <p className="font-mono text-xs text-muted-foreground">{fmtUsd(t.price)} · <Change v={t.change24h} /></p>
+              </div>
+            </div>
+            <div className="flex flex-col items-end gap-1 md:hidden">
+              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[t.signal])}>{t.signal}</span>
+              <span className={cn("rounded px-2 py-0.5 text-[10px] font-medium", riskStyle[t.risk])}>{t.risk} risk</span>
+            </div>
+            <div className="col-span-2 grid grid-cols-3 gap-2 font-mono text-xs md:col-span-3">
+              <div><p className="text-muted-foreground">Liq</p>{fmtUsd(t.liquidity)}</div>
+              <div><p className="text-muted-foreground">Vol 24h</p>{fmtUsd(t.volume24h)}</div>
+              <div><p className="text-muted-foreground">Holders</p>{t.holders.toLocaleString()}</div>
+            </div>
+            <div className="hidden flex-col items-end gap-1 md:flex">
+              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[t.signal])}>{t.signal}</span>
+              <span className={cn("inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium", riskStyle[t.risk])}>
+                {t.risk === "High" && <ShieldAlert className="h-3 w-3" />}{t.risk} risk
+              </span>
+            </div>
+          </div>
+        ))}
+        {list.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No tokens match.</p>}
+      </div>
+    </Panel>
+  );
+}

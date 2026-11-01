@@ -1,24 +1,24 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { MarketOverview, PortfolioOverview, TokenScanner } from "@/components/dashboard";
 
-// No head() here: the home route inherits title/description/og/twitter from
-// __root.tsx, and ships no og:image so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "DEEJARH AI — Solana Memecoin Intelligence" },
+      { name: "description", content: "Private Solana memecoin intelligence dashboard: portfolio, market and AI token scanner." },
+      { property: "og:title", content: "DEEJARH AI — Solana Memecoin Intelligence" },
+      { property: "og:description", content: "Private Solana memecoin intelligence dashboard: portfolio, market and AI token scanner." },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <PortfolioOverview />
+      <MarketOverview />
+      <TokenScanner className="lg:col-span-2" />
     </div>
   );
 }
