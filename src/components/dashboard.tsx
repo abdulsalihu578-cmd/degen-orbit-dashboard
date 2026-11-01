@@ -132,7 +132,7 @@ const signalStyle: Record<Token["signal"], string> = {
   Avoid: "bg-destructive/20 text-destructive",
 };
 
-export function TokenScanner() {
+export function TokenScanner({ className }: { className?: string }) {
   const [q, setQ] = useState("");
   const [risk, setRisk] = useState<"All" | Token["risk"]>("All");
   const list = useMemo(
@@ -143,7 +143,7 @@ export function TokenScanner() {
     [q, risk],
   );
   return (
-    <Panel title="Token scanner" action={<Sparkles className="h-4 w-4 text-primary" />}>
+    <Panel className={className} title="Token scanner" action={<Sparkles className="h-4 w-4 text-primary" />}>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
