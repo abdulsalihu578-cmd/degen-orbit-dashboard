@@ -1,0 +1,90 @@
+export class AchievementEngine {
+  constructor() {
+    this.achievements = [];
+    this.bestTrade = null;
+    this.winningStreak = 0;
+    this.totalWins = 0;
+    this.totalTrades = 0;
+  }
+
+  recordTrade(trade) {
+    if (
+      !trade ||
+      typeof trade.token !== "string" ||
+      !Number.isFinite(trade.profitLoss)
+    ) {
+      throw new Error("Invalid completed trade.");
+    }
+
+    this.totalTrades++;
+
+    const result = {
+      token: trade.token,
+      profitLoss: trade.profitLoss,
+      timestamp: new Date().toISOString()
+    };
+
+    const unlocked = [];
+
+    if (this.totalTrades === 1) {
+      unlocked.push("FIRST_TRADE");
+    }
+
+    if (trade.profitLoss > 0) {
+      this.totalWins++;
+      this.winningStreak++;
+
+      if (this.totalWins === 1) {
+        unlocked.push("FIRST_WIN");
+      }
+
+      if (this.winningStreak === 5) {
+        unlocked.push("WINNING_STREAK");
+      }
+    } else {
+      this.winningStreak = 0;
+    }
+
+    if (
+      !this.bestTrade ||
+      trade.profitLoss > this.bestTrade.profitLoss
+    ) {
+      this.bestTrade = result;
+      if (trade.profitLoss > 0) {
+        unlocked.push("BEST_TRADE");
+      }
+    }
+
+    for (const achievement of unlocked) {
+      this.achievements.push({
+        name: achievement,
+        token: trade.token,
+        profitLoss: trade.profitLoss,
+        unlockedAt: result.timestamp
+      });
+    }
+
+    return {
+      trade: result,
+      unlocked
+    };
+  }
+
+  getAchievements() {
+    return [...this.achievements];
+  }
+
+  getBestTrade() {
+    return this.bestTrade;
+  }
+
+  getSummary() {
+    return {
+      totalTrades: this.totalTrades,
+      totalWins: this.totalWins,
+      winningStreak: this.winningStreak,
+      bestTrade: this.bestTrade,
+      achievementsUnlocked: this.achievements.length
+    };
+  }
+}
