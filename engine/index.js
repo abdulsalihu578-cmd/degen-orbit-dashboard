@@ -4,6 +4,9 @@ import { RiskEngine } from "./risk-engine.js";
 import { TokenAnalyzer } from "./token-analyzer.js";
 import { WalletRanker } from "./wallet-ranker.js";
 import { MarketMonitor } from "./market-monitor.js";
+import { SignalEngine } from "./signal-engine.js";
+import { ExitEngine } from "./exit-engine.js";
+import { TokenDiscovery } from "./token-discovery.js";
 
 export class DeejarhEngine {
   constructor(startingCapital = 1000) {
@@ -13,23 +16,25 @@ export class DeejarhEngine {
     this.tokens = new TokenAnalyzer();
     this.wallets = new WalletRanker();
     this.market = new MarketMonitor();
+    this.signals = new SignalEngine();
+    this.exits = new ExitEngine();
+    this.discovery = new TokenDiscovery();
   }
 
   evaluateOpportunity(token, tradeAmount) {
-    const tokenAnalysis = this.tokens.analyze(token);
+    const analysis = this.tokens.analyze(token);
 
-    const riskCheck = this.risk.evaluateTrade({
+    const safety = this.risk.evaluateTrade({
       amountUSD: tradeAmount,
       liquidityUSD: token?.liquidityUSD,
-      riskScore: tokenAnalysis.riskScore
+      riskScore: analysis.riskScore
     });
 
     return {
-      tokenAnalysis,
-      riskCheck,
+      analysis,
+      safety,
       approvedForPaperTrading:
-        tokenAnalysis.status === "INITIAL_PASS" &&
-        riskCheck.approved
+        analysis.status === "INITIAL_PASS" && safety.approved
     };
   }
 
@@ -41,4 +46,4 @@ export class DeejarhEngine {
     this.portfolio.emergencyStop();
     this.risk.activateEmergencyStop();
   }
-      }
+}
