@@ -26,7 +26,19 @@ export function TokenChart({ token, onClose }: { token: Token; onClose: () => vo
       const element = container.current;
       if (disposed || !element) return;
       const css = getComputedStyle(element);
-      const color = (tokenName: string) => css.getPropertyValue(tokenName).trim();
+      // The chart library parses RGB, while the design system uses OKLCH.
+      const swatch = document.createElement("canvas");
+      swatch.width = 1;
+      swatch.height = 1;
+      const painter = swatch.getContext("2d");
+      if (!painter) throw new Error("Canvas rendering unavailable");
+      const color = (tokenName: string) => {
+        painter.clearRect(0, 0, 1, 1);
+        painter.fillStyle = css.getPropertyValue(tokenName).trim();
+        painter.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = painter.getImageData(0, 0, 1, 1).data;
+        return `rgba(${r}, ${g}, ${b}, ${a / 255})`;
+      };
       const success = color("--success");
       const destructive = color("--destructive");
       const chart = createChart(element, {
@@ -36,6 +48,7 @@ export function TokenChart({ token, onClose }: { token: Token; onClose: () => vo
         rightPriceScale: { borderColor: color("--border") },
         timeScale: { timeVisible: timeframe !== "24h", secondsVisible: false, borderColor: color("--border") },
       });
+      cleanup = () => chart.remove();
       const precision = Math.max(2, Math.min(10, Math.ceil(-Math.log10(token.price)) + 3));
       const price = chart.addSeries(CandlestickSeries, { upColor: success, downColor: destructive, wickUpColor: success, wickDownColor: destructive, borderVisible: false, priceFormat: { type: "price", precision, minMove: 10 ** -precision } });
       price.setData(candles.map(({ volume, ...candle }) => ({ ...candle, time: candle.time as import("lightweight-charts").UTCTimestamp })));
@@ -45,7 +58,6 @@ export function TokenChart({ token, onClose }: { token: Token; onClose: () => vo
       chart.timeScale().fitContent();
       chart.subscribeCrosshairMove(param => setHovered(candles.find(c => c.time === param.time)));
       setStatus("");
-      cleanup = () => chart.remove();
     }
     mount().catch(() => { if (!disposed) setStatus("Chart unavailable. Please close and reopen."); });
     return () => { disposed = true; cleanup(); };
