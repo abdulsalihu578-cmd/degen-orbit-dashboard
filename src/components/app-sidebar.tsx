@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutDashboard, Wallet, LineChart, ScanSearch, Zap } from "lucide-react";
+import { LayoutDashboard, Wallet, LineChart, ScanSearch, Zap, Radar } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
   SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
@@ -10,6 +10,7 @@ const items = [
   { title: "Portfolio", url: "/portfolio", icon: Wallet },
   { title: "Markets", url: "/markets", icon: LineChart },
   { title: "Token Scanner", url: "/scanner", icon: ScanSearch },
+  { title: "Wallet Tracker", url: "/wallets", icon: Radar },
 ] as const;
 
 export function AppSidebar() {
