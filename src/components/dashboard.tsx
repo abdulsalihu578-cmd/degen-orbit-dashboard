@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
-export function Panel({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Panel({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string | undefined }) {
   return (
     <section className={cn("rounded-xl border border-border bg-card p-4 md:p-5", className)}>
       <div className="mb-4 flex items-center justify-between gap-2">
