@@ -1,34 +1,66 @@
 import { describe, it, expect } from "vitest";
-import { DeejarhEngine } from "./index.js";
+import { SignalEngine } from "./signal-engine.js";
+import { ExitEngine } from "./exit-engine.js";
+import { TokenDiscovery } from "./token-discovery.js";
+import { MarketMonitor } from "./market-monitor.js";
 
-describe("DEEJARH AI Engine", () => {
-  it("starts in paper-trading mode", () => {
-    const engine = new DeejarhEngine(1000);
+describe("DEEJARH AI core tests", () => {
+  it("blocks tokens with insufficient liquidity", () => {
+    const engine = new SignalEngine();
 
-    expect(engine.config.liveTrading).toBe(false);
-    expect(engine.getPortfolio().cash).toBe(1000);
+    const result = engine.evaluate({
+      priceChange5m: 5,
+      priceChange1h: 10,
+      volume24hUSD: 50000,
+      liquidityUSD: 5000,
+      riskScore: 10
+    });
+
+    expect(result.signal).toBe("BLOCK");
   });
 
-  it("manages multiple open positions", () => {
-    const engine = new DeejarhEngine(1000);
+  it("generates a paper buy candidate", () => {
+    const engine = new SignalEngine();
 
-    engine.portfolio.openPosition("TOKEN_A", 50, 1);
-    engine.portfolio.openPosition("TOKEN_B", 50, 2);
+    const result = engine.evaluate({
+      priceChange5m: 5,
+      priceChange1h: 10,
+      volume24hUSD: 50000,
+      liquidityUSD: 20000,
+      riskScore: 20
+    });
 
-    expect(engine.getPortfolio().openPositions).toBe(2);
+    expect(result.signal).toBe("PAPER_BUY_CANDIDATE");
   });
 
-  it("activates the emergency stop", () => {
-    const engine = new DeejarhEngine(1000);
+  it("detects a stop-loss condition", () => {
+    const engine = new ExitEngine();
 
-    engine.emergencyStop();
+    const result = engine.evaluate(
+      { entryPrice: 1, currentPrice: 0.85, stopLossPercent: 10 },
+      { liquidityChange5m: 0, sellabilityVerified: true }
+    );
 
-    expect(
-      engine.risk.evaluateTrade({
-        amountUSD: 5,
-        liquidityUSD: 20000,
-        riskScore: 10
-      }).approved
-    ).toBe(false);
+    expect(result.action).toBe("SELL_SIGNAL");
+  });
+
+  it("rejects incomplete market data", () => {
+    const engine = new MarketMonitor();
+    const result = engine.analyzeMarket({});
+
+    expect(result.status).toBe("UNVERIFIED");
+  });
+
+  it("recognises a new token candidate", () => {
+    const engine = new TokenDiscovery();
+
+    const result = engine.processToken({
+      address: "TEST_TOKEN_123",
+      launchTime: Date.now() - 60000,
+      liquidityUSD: 20000,
+      volume5mUSD: 5000
+    });
+
+    expect(result.status).toBe("NEW_TOKEN_CANDIDATE");
   });
 });
