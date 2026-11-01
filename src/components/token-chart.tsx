@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { chartTimeframes, simulatedCandles, type ChartTimeframe, type SimulatedCandle } from "@/lib/simulated-candles";
 import { fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
+import { RugRiskReport } from "@/components/rug-risk-report";
 
 export function TokenChart({ token, onClose }: { token: Token; onClose: () => void }) {
   const [timeframe, setTimeframe] = useState<ChartTimeframe>("5m");
@@ -85,6 +86,7 @@ export function TokenChart({ token, onClose }: { token: Token; onClose: () => vo
           {status && <p role="status" className="absolute inset-0 grid place-items-center bg-background text-sm text-muted-foreground">{status}</p>}
         </div>
         <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>Volume · USD · {timeframe} candles</span><span>Sample clock: Nov 1, 2026 · UTC</span></div>
+        <RugRiskReport token={token} />
       </DialogContent>
     </Dialog>
   );

@@ -1,3 +1,6 @@
 - [x] Keep scanner charts hidden until token selection or View Chart.
 - [x] Add simulated candlesticks, volume, price movement and five timeframe controls.
 - [x] Verify chart opening, switching and closing on desktop and mobile; run tests.
+- [x] Add five simulated rug-pull checks with explained traffic-light ratings.
+- [x] Integrate risk details in scanner and token chart without auto-opening charts.
+- [x] Test detection rules and verify desktop/mobile risk flows.

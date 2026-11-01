@@ -11,3 +11,4 @@
 
 - Token details use a dedicated on-demand dialog and dynamically import lightweight-charts inside a browser effect so chart rendering never enters SSR.
 - Generate deterministic sample OHLCV in a pure module shared by charts and tests so timeframe calculations are independently verifiable.
+- Evaluate rug-pull risk through one pure function over explicit simulated observations; scanner filters, badges and shared detail reports use that result to avoid divergent safety ratings.
