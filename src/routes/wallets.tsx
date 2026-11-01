@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/wallets")({
   head: () => ({
     meta: [
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
       { title: "Wallet Tracker — DEEJARH AI" },
       { name: "description", content: "Track simulated Solana wallets: buys, sells, PnL, win rate and rankings." },
       { property: "og:title", content: "Wallet Tracker — DEEJARH AI" },
