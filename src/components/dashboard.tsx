@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles, OctagonAlert, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
@@ -134,11 +134,16 @@ const signalStyle: Record<Token["signal"], string> = {
 
 export function TokenScanner({ className }: { className?: string }) {
   const [q, setQ] = useState("");
-  const [risk, setRisk] = useState<"All" | Token["risk"]>("All");
+  const [risk, setRisk] = useState<"All" | Token["risk"] | "Suspicious" | "New">("All");
   const list = useMemo(
     () =>
       tokens
-        .filter((t) => (risk === "All" || t.risk === risk) && (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
+        .filter((t) => {
+          if (risk === "Suspicious") return t.suspicious;
+          if (risk === "New") return t.ageHours < 24;
+          return risk === "All" || t.risk === risk;
+        })
+        .filter((t) => (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => b.aiScore - a.aiScore),
     [q, risk],
   );
@@ -150,7 +155,7 @@ export function TokenScanner({ className }: { className?: string }) {
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search token or paste mint…" className="pl-9" />
         </div>
         <div className="flex gap-1 overflow-x-auto">
-          {(["All", "Low", "Medium", "High"] as const).map((r) => (
+          {(["All", "New", "Low", "Medium", "High", "Suspicious"] as const).map((r) => (
             <button key={r} onClick={() => setRisk(r)} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", risk === r ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
               {r}
             </button>
@@ -159,13 +164,20 @@ export function TokenScanner({ className }: { className?: string }) {
       </div>
       <div className="space-y-2">
         {list.map((t) => (
-          <div key={t.symbol} className="grid grid-cols-[1fr_auto] gap-3 rounded-lg border border-border bg-muted/30 p-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center">
+          <div key={t.symbol} className={cn("grid grid-cols-[1fr_auto] gap-3 rounded-lg border p-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center", t.suspicious ? "border-destructive/60 bg-destructive/5" : "border-border bg-muted/30")}>
             <div className="flex items-center gap-3">
               <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono text-xs font-bold" style={{ background: `conic-gradient(var(--primary) ${t.aiScore * 3.6}deg, var(--muted) 0)` }}>
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-card">{t.aiScore}</span>
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{t.symbol} <span className="font-normal text-muted-foreground">{t.name}</span></p>
+                <p className="truncate text-sm font-semibold">
+                  {t.symbol} <span className="font-normal text-muted-foreground">{t.name}</span>
+                  {t.ageHours < 24 && (
+                    <span className="ml-2 inline-flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-primary">
+                      <Clock className="h-2.5 w-2.5" />NEW · {t.ageHours}h
+                    </span>
+                  )}
+                </p>
                 <p className="font-mono text-xs text-muted-foreground">{fmtUsd(t.price)} · <Change v={t.change24h} /></p>
               </div>
             </div>
@@ -173,11 +185,26 @@ export function TokenScanner({ className }: { className?: string }) {
               <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[t.signal])}>{t.signal}</span>
               <span className={cn("rounded px-2 py-0.5 text-[10px] font-medium", riskStyle[t.risk])}>{t.risk} risk</span>
             </div>
-            <div className="col-span-2 grid grid-cols-3 gap-2 font-mono text-xs md:col-span-3">
+            <div className="col-span-2 grid grid-cols-4 gap-2 font-mono text-xs md:col-span-3">
               <div><p className="text-muted-foreground">Liq</p>{fmtUsd(t.liquidity)}</div>
               <div><p className="text-muted-foreground">Vol 24h</p>{fmtUsd(t.volume24h)}</div>
+              <div><p className="text-muted-foreground">MCap</p>{fmtUsd(t.mcap)}</div>
               <div><p className="text-muted-foreground">Holders</p>{t.holders.toLocaleString()}</div>
             </div>
+            {t.suspicious && (
+              <div className="col-span-2 rounded-md border border-destructive/50 bg-destructive/10 p-2.5 md:col-span-5">
+                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-destructive">
+                  <OctagonAlert className="h-3.5 w-3.5" /> Suspicious token — do not trade
+                </p>
+                <ul className="mt-1.5 space-y-0.5">
+                  {t.warnings?.map((w) => (
+                    <li key={w} className="flex items-start gap-1.5 text-xs text-destructive/90">
+                      <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-destructive" />{w}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="hidden flex-col items-end gap-1 md:flex">
               <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[t.signal])}>{t.signal}</span>
               <span className={cn("inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium", riskStyle[t.risk])}>

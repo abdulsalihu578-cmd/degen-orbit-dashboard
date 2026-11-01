@@ -12,6 +12,8 @@ export type Token = {
   aiScore: number; // 0-100
   risk: "Low" | "Medium" | "High";
   signal: "Buy" | "Watch" | "Avoid";
+  suspicious?: boolean;
+  warnings?: string[];
 };
 
 export const tokens: Token[] = [
@@ -21,8 +23,11 @@ export const tokens: Token[] = [
   { symbol: "MOODENG", name: "Moo Deng", price: 0.198, change24h: 48.1, volume24h: 64_000_000, liquidity: 6_200_000, mcap: 196_000_000, holders: 54_100, ageHours: 1_400, aiScore: 68, risk: "Medium", signal: "Watch" },
   { symbol: "GIGA", name: "Gigachad", price: 0.041, change24h: -11.7, volume24h: 12_400_000, liquidity: 3_100_000, mcap: 39_000_000, holders: 21_800, ageHours: 4_200, aiScore: 51, risk: "Medium", signal: "Watch" },
   { symbol: "PNUT", name: "Peanut", price: 0.612, change24h: 6.3, volume24h: 140_000_000, liquidity: 22_000_000, mcap: 610_000_000, holders: 120_900, ageHours: 900, aiScore: 71, risk: "Medium", signal: "Buy" },
-  { symbol: "RUGZ", name: "Rugzilla", price: 0.000412, change24h: 312.5, volume24h: 2_100_000, liquidity: 48_000, mcap: 410_000, holders: 612, ageHours: 3, aiScore: 12, risk: "High", signal: "Avoid" },
-  { symbol: "FROGE", name: "Froge Sol", price: 0.0031, change24h: 88.2, volume24h: 870_000, liquidity: 210_000, mcap: 3_100_000, holders: 2_410, ageHours: 11, aiScore: 44, risk: "High", signal: "Watch" },
+  { symbol: "RUGZ", name: "Rugzilla", price: 0.000412, change24h: 312.5, volume24h: 2_100_000, liquidity: 48_000, mcap: 410_000, holders: 612, ageHours: 3, aiScore: 12, risk: "High", signal: "Avoid", suspicious: true, warnings: ["Mint authority not revoked", "Liquidity not locked", "Top 10 wallets hold 82% of supply", "Dev wallet sold 3 times in 2h"] },
+  { symbol: "FROGE", name: "Froge Sol", price: 0.0031, change24h: 88.2, volume24h: 870_000, liquidity: 210_000, mcap: 3_100_000, holders: 2_410, ageHours: 11, aiScore: 44, risk: "High", signal: "Watch", suspicious: true, warnings: ["Freeze authority active", "Liquidity under $250K", "Honeypot pattern detected"] },
+  { symbol: "MOONDOG", name: "Moon Dog", price: 0.00018, change24h: 154.0, volume24h: 1_400_000, liquidity: 96_000, mcap: 890_000, holders: 1_120, ageHours: 6, aiScore: 38, risk: "High", signal: "Avoid", suspicious: true, warnings: ["Mint authority not revoked", "Top 10 wallets hold 67% of supply"] },
+  { symbol: "SOLAMA", name: "Solama Jr", price: 0.0072, change24h: 61.3, volume24h: 2_800_000, liquidity: 640_000, mcap: 7_200_000, holders: 8_940, ageHours: 19, aiScore: 57, risk: "Medium", signal: "Watch" },
+  { symbol: "CHILLCAT", name: "Chill Cat", price: 0.0014, change24h: -8.9, volume24h: 310_000, liquidity: 88_000, mcap: 1_300_000, holders: 1_870, ageHours: 9, aiScore: 29, risk: "High", signal: "Avoid", suspicious: true, warnings: ["Liquidity not locked", "Dev wallet holds 21% of supply"] },
 ];
 
 export const holdings = [
