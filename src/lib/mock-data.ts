@@ -56,3 +56,27 @@ export const fmtUsd = (n: number) => {
   return `$${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 };
 export const fmtPct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+
+export type TrackedWallet = {
+  address: string;
+  label: string;
+  pnl30d: number;
+  winRate: number;
+  trades: number;
+  activity: { side: "Buy" | "Sell"; token: string; amountUsd: number; minsAgo: number }[];
+};
+
+export const trackedWallets: TrackedWallet[] = [
+  { address: "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU", label: "Smart Whale", pnl30d: 184_200, winRate: 78, trades: 142, activity: [
+    { side: "Buy", token: "POPCAT", amountUsd: 24_000, minsAgo: 4 }, { side: "Sell", token: "WIF", amountUsd: 51_300, minsAgo: 38 }, { side: "Buy", token: "PNUT", amountUsd: 12_800, minsAgo: 95 } ] },
+  { address: "9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM", label: "Early Sniper", pnl30d: 96_450, winRate: 71, trades: 388, activity: [
+    { side: "Buy", token: "FROGE", amountUsd: 1_900, minsAgo: 2 }, { side: "Sell", token: "MOODENG", amountUsd: 8_400, minsAgo: 21 } ] },
+  { address: "3Kf8vNqBaVt5p1YcRz6HhW2xJmE4LdTqSuG9oPnAbCdE", label: "Degen Dan", pnl30d: 41_020, winRate: 58, trades: 611, activity: [
+    { side: "Sell", token: "BONK", amountUsd: 6_200, minsAgo: 12 }, { side: "Buy", token: "GIGA", amountUsd: 3_100, minsAgo: 60 } ] },
+  { address: "5HpYk2Qm8RtVx4NcB7wLzA1sDfG3jK6uE9oPiT0yWqXr", label: "Swing Trader", pnl30d: 12_780, winRate: 63, trades: 74, activity: [
+    { side: "Buy", token: "BONK", amountUsd: 4_500, minsAgo: 47 } ] },
+  { address: "2BvTr9cXnM4kLp7QwE1sZaY6uH3gFdJ8oRiN5tVyCxKm", label: "Exit Liquidity", pnl30d: -22_340, winRate: 31, trades: 205, activity: [
+    { side: "Buy", token: "RUGZ", amountUsd: 2_200, minsAgo: 8 }, { side: "Sell", token: "FROGE", amountUsd: 400, minsAgo: 33 } ] },
+];
+
+export const shortAddr = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
