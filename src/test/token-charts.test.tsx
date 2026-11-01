@@ -30,7 +30,10 @@ describe("Simulated chart data", () => {
       if (!token) throw new Error("Missing sample token");
       const candles = simulatedCandles(token, timeframe);
       expect(chartTimeframes[timeframe]).toBe(seconds);
-      expect(candles[1].time - candles[0].time).toBe(seconds);
+      const first = candles[0];
+      const second = candles[1];
+      if (!first || !second) throw new Error("Expected at least two candles");
+      expect(second.time - first.time).toBe(seconds);
       expect(candles.at(-1)?.close).toBe(token.price);
       expect(simulatedCandles(token, timeframe)).toEqual(candles);
       for (const c of candles) {

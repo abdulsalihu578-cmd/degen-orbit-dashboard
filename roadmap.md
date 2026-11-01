@@ -1,3 +1,3 @@
 - [x] Keep scanner charts hidden until token selection or View Chart.
 - [x] Add simulated candlesticks, volume, price movement and five timeframe controls.
-- [ ] Verify chart opening, switching and closing on desktop and mobile; run tests.
+- [x] Verify chart opening, switching and closing on desktop and mobile; run tests.

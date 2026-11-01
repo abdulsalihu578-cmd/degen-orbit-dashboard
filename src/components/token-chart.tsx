@@ -36,7 +36,7 @@ export function TokenChart({ token, onClose }: { token: Token; onClose: () => vo
         painter.clearRect(0, 0, 1, 1);
         painter.fillStyle = css.getPropertyValue(tokenName).trim();
         painter.fillRect(0, 0, 1, 1);
-        const [r, g, b, a] = painter.getImageData(0, 0, 1, 1).data;
+        const [r = 0, g = 0, b = 0, a = 255] = painter.getImageData(0, 0, 1, 1).data;
         return `rgba(${r}, ${g}, ${b}, ${a / 255})`;
       };
       const success = color("--success");
