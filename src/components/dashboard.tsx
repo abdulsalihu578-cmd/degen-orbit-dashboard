@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles, OctagonAlert, Clock } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles, OctagonAlert, Clock, ChartCandlestick } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { TokenChart } from "@/components/token-chart";
 import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
@@ -133,6 +135,7 @@ const signalStyle: Record<Token["signal"], string> = {
 };
 
 export function TokenScanner({ className }: { className?: string }) {
+  const [selectedToken, setSelectedToken] = useState<Token | null>(null);
   const [q, setQ] = useState("");
   const [risk, setRisk] = useState<"All" | Token["risk"] | "Suspicious" | "New">("All");
   const list = useMemo(
@@ -148,7 +151,7 @@ export function TokenScanner({ className }: { className?: string }) {
     [q, risk],
   );
   return (
-    <Panel className={className} title="Token scanner" action={<Sparkles className="h-4 w-4 text-primary" />}>
+    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2 text-[10px] font-semibold text-warning"><Sparkles className="h-4 w-4" />SIMULATED DATA</span>}>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -156,28 +159,28 @@ export function TokenScanner({ className }: { className?: string }) {
         </div>
         <div className="flex gap-1 overflow-x-auto">
           {(["All", "New", "Low", "Medium", "High", "Suspicious"] as const).map((r) => (
-            <button key={r} onClick={() => setRisk(r)} className={cn("rounded-md px-3 py-1.5 text-xs font-medium transition-colors", risk === r ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+            <Button size="sm" variant={risk === r ? "default" : "secondary"} aria-pressed={risk === r} key={r} onClick={() => setRisk(r)}>
               {r}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
       <div className="space-y-2">
         {list.map((t) => (
-          <div key={t.symbol} className={cn("grid grid-cols-[1fr_auto] gap-3 rounded-lg border p-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center", t.suspicious ? "border-destructive/60 bg-destructive/5" : "border-border bg-muted/30")}>
+          <div key={t.symbol} onClick={() => setSelectedToken(t)} className={cn("grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/30 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center", t.suspicious ? "border-destructive/60 bg-destructive/5" : "border-border bg-muted/30")}>
             <div className="flex items-center gap-3">
               <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono text-xs font-bold" style={{ background: `conic-gradient(var(--primary) ${t.aiScore * 3.6}deg, var(--muted) 0)` }}>
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-card">{t.aiScore}</span>
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
+                <Button variant="link" onClick={(event) => { event.stopPropagation(); setSelectedToken(t); }} aria-label={`Open ${t.symbol} chart`} className="h-auto max-w-full justify-start whitespace-normal p-0 text-left text-sm font-semibold text-foreground">
                   {t.symbol} <span className="font-normal text-muted-foreground">{t.name}</span>
                   {t.ageHours < 24 && (
                     <span className="ml-2 inline-flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-primary">
                       <Clock className="h-2.5 w-2.5" />NEW · {t.ageHours}h
                     </span>
                   )}
-                </p>
+                </Button>
                 <p className="font-mono text-xs text-muted-foreground">{fmtUsd(t.price)} · <Change v={t.change24h} /></p>
               </div>
             </div>
@@ -211,10 +214,12 @@ export function TokenScanner({ className }: { className?: string }) {
                 {t.risk === "High" && <ShieldAlert className="h-3 w-3" />}{t.risk} risk
               </span>
             </div>
+            <div className="col-span-2 flex justify-end md:col-span-5"><Button size="sm" variant="outline" aria-label={`View Chart for ${t.symbol}`} onClick={(event) => { event.stopPropagation(); setSelectedToken(t); }}><ChartCandlestick />View Chart</Button></div>
           </div>
         ))}
         {list.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No tokens match.</p>}
       </div>
+      {selectedToken && <TokenChart key={selectedToken.symbol} token={selectedToken} onClose={() => setSelectedToken(null)} />}
     </Panel>
   );
 }

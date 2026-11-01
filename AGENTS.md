@@ -8,3 +8,6 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Token details use a dedicated on-demand dialog and dynamically import lightweight-charts inside a browser effect so chart rendering never enters SSR.
+- Generate deterministic sample OHLCV in a pure module shared by charts and tests so timeframe calculations are independently verifiable.
