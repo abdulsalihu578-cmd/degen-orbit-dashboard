@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles, OctagonAlert, Clock } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
@@ -134,11 +134,16 @@ const signalStyle: Record<Token["signal"], string> = {
 
 export function TokenScanner({ className }: { className?: string }) {
   const [q, setQ] = useState("");
-  const [risk, setRisk] = useState<"All" | Token["risk"]>("All");
+  const [risk, setRisk] = useState<"All" | Token["risk"] | "Suspicious" | "New">("All");
   const list = useMemo(
     () =>
       tokens
-        .filter((t) => (risk === "All" || t.risk === risk) && (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
+        .filter((t) => {
+          if (risk === "Suspicious") return t.suspicious;
+          if (risk === "New") return t.ageHours < 24;
+          return risk === "All" || t.risk === risk;
+        })
+        .filter((t) => (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => b.aiScore - a.aiScore),
     [q, risk],
   );
