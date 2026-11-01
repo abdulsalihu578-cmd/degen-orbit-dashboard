@@ -1,0 +1,27 @@
+import { useState } from "react";
+import { ShieldCheck, ShieldAlert, ChevronDown, ChevronUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { assessRugRisk, type RiskRating } from "@/lib/rug-risk";
+import type { Token } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
+
+const ratingStyles: Record<RiskRating, string> = { GREEN: "bg-success/15 text-success", YELLOW: "bg-warning/15 text-warning", RED: "bg-destructive/15 text-destructive" };
+export function RiskBadge({ rating }: { rating: RiskRating }) {
+  return <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-2 py-1 text-[10px] font-semibold", ratingStyles[rating])}>{rating === "GREEN" ? <ShieldCheck className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}{rating}</span>;
+}
+
+export function RugRiskReport({ token, initiallyExpanded = false }: { token: Token; initiallyExpanded?: boolean }) {
+  const [expanded, setExpanded] = useState(initiallyExpanded);
+  const report = assessRugRisk(token);
+  return <section aria-label={`${token.symbol} rug-pull risk`} className="min-w-0 border-t border-border pt-3" onClick={event => event.stopPropagation()}>
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><RiskBadge rating={report.rating} /><h3 className="text-xs font-semibold">Early rug-pull risk</h3><span className="text-[10px] font-semibold text-warning">SIMULATED</span></div><p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{report.summary}</p></div>
+      <Button size="sm" variant="ghost" aria-expanded={expanded} aria-label={`${expanded ? "Hide" : "Show"} risk checks for ${token.symbol}`} onClick={() => setExpanded(value => !value)}>{expanded ? <ChevronUp /> : <ChevronDown />}{expanded ? "Hide checks" : "Risk checks"}</Button>
+    </div>
+    {expanded && <div className="mt-3 space-y-3">
+      <p className="text-[10px] text-muted-foreground">Sample snapshot · Nov 1, 2026, 06:00 UTC · No live monitoring</p>
+      <ul className="grid gap-3 sm:grid-cols-2">{report.checks.map(check => <li key={check.name} className="min-w-0 border-l-2 border-border pl-3"><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold">{check.name}</p><RiskBadge rating={check.rating} /></div><p className="mt-1 text-xs leading-relaxed text-muted-foreground">{check.explanation}</p></li>)}</ul>
+      <p className="text-[10px] leading-relaxed text-muted-foreground">Demo rules: RED for ≥3 developer sells/2h, ≥20% developer ownership, active mint/freeze authority, ≥50% top-10 ownership, blocked sells, ≥8 unusual transfers/15m, ≥25% liquidity loss/15m, or unlocked liquidity. YELLOW flags lesser anomalies. These sample thresholds are not validated predictions.</p>
+    </div>}
+  </section>;
+}

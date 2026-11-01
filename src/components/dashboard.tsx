@@ -1,9 +1,11 @@
 import { useMemo, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { Search, TrendingUp, TrendingDown, ShieldAlert, Sparkles, OctagonAlert, Clock, ChartCandlestick } from "lucide-react";
+import { Search, TrendingUp, TrendingDown, Sparkles, OctagonAlert, Clock, ChartCandlestick } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TokenChart } from "@/components/token-chart";
+import { RiskBadge, RugRiskReport } from "@/components/rug-risk-report";
+import { assessRugRisk, type RiskRating } from "@/lib/rug-risk";
 import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
@@ -123,11 +125,6 @@ export function MarketOverview() {
   );
 }
 
-const riskStyle: Record<Token["risk"], string> = {
-  Low: "bg-success/15 text-success",
-  Medium: "bg-warning/15 text-warning",
-  High: "bg-destructive/15 text-destructive",
-};
 const signalStyle: Record<Token["signal"], string> = {
   Buy: "bg-primary text-primary-foreground",
   Watch: "bg-secondary text-secondary-foreground",
@@ -137,14 +134,14 @@ const signalStyle: Record<Token["signal"], string> = {
 export function TokenScanner({ className }: { className?: string }) {
   const [selectedToken, setSelectedToken] = useState<Token | null>(null);
   const [q, setQ] = useState("");
-  const [risk, setRisk] = useState<"All" | Token["risk"] | "Suspicious" | "New">("All");
+  const [risk, setRisk] = useState<"All" | RiskRating | "Suspicious" | "New">("All");
   const list = useMemo(
     () =>
       tokens
         .filter((t) => {
-          if (risk === "Suspicious") return t.suspicious;
+          if (risk === "Suspicious") return t.suspicious || assessRugRisk(t).rating === "RED";
           if (risk === "New") return t.ageHours < 24;
-          return risk === "All" || t.risk === risk;
+          return risk === "All" || assessRugRisk(t).rating === risk;
         })
         .filter((t) => (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
         .sort((a, b) => b.aiScore - a.aiScore),
@@ -158,7 +155,7 @@ export function TokenScanner({ className }: { className?: string }) {
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search token or paste mint…" className="pl-9" />
         </div>
         <div className="flex gap-1 overflow-x-auto">
-          {(["All", "New", "Low", "Medium", "High", "Suspicious"] as const).map((r) => (
+          {(["All", "New", "GREEN", "YELLOW", "RED", "Suspicious"] as const).map((r) => (
             <Button size="sm" variant={risk === r ? "default" : "secondary"} aria-pressed={risk === r} key={r} onClick={() => setRisk(r)}>
               {r}
             </Button>
@@ -185,8 +182,8 @@ export function TokenScanner({ className }: { className?: string }) {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1 md:hidden">
-              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[t.signal])}>{t.signal}</span>
-              <span className={cn("rounded px-2 py-0.5 text-[10px] font-medium", riskStyle[t.risk])}>{t.risk} risk</span>
+              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal])}>{assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal}</span>
+              <RiskBadge rating={assessRugRisk(t).rating} />
             </div>
             <div className="col-span-2 grid grid-cols-4 gap-2 font-mono text-xs md:col-span-3">
               <div><p className="text-muted-foreground">Liq</p>{fmtUsd(t.liquidity)}</div>
@@ -209,11 +206,10 @@ export function TokenScanner({ className }: { className?: string }) {
               </div>
             )}
             <div className="hidden flex-col items-end gap-1 md:flex">
-              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[t.signal])}>{t.signal}</span>
-              <span className={cn("inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium", riskStyle[t.risk])}>
-                {t.risk === "High" && <ShieldAlert className="h-3 w-3" />}{t.risk} risk
-              </span>
+              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal])}>{assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal}</span>
+              <RiskBadge rating={assessRugRisk(t).rating} />
             </div>
+            <div className="col-span-2 md:col-span-5"><RugRiskReport token={t} /></div>
             <div className="col-span-2 flex justify-end md:col-span-5"><Button size="sm" variant="outline" aria-label={`View Chart for ${t.symbol}`} onClick={(event) => { event.stopPropagation(); setSelectedToken(t); }}><ChartCandlestick />View Chart</Button></div>
           </div>
         ))}
