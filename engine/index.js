@@ -9,7 +9,7 @@ import { ExitEngine } from "./exit-engine.js";
 import { TokenDiscovery } from "./token-discovery.js";
 
 export class DeejarhEngine {
-  constructor(startingCapital = 1000) {
+  constructor(startingCapital = 1) {{
     this.config = CONFIG;
     this.portfolio = new PortfolioManager(startingCapital);
     this.risk = new RiskEngine(startingCapital);
