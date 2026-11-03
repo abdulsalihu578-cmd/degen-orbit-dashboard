@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { MarketOverview, PortfolioOverview, TokenScanner } from "@/components/dashboard";
+import { EngineStatusPanel } from "@/components/engine-panels";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,6 +21,7 @@ function Index() {
     <div className="grid gap-4 lg:grid-cols-2">
       <PortfolioOverview />
       <MarketOverview />
+      <EngineStatusPanel />
       <TokenScanner className="lg:col-span-2" />
     </div>
   );
