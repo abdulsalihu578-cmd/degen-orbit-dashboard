@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PortfolioOverview } from "@/components/dashboard";
+import { EngineStatusPanel } from "@/components/engine-panels";
 
 export const Route = createFileRoute("/portfolio")({
   head: () => ({
@@ -12,5 +13,5 @@ export const Route = createFileRoute("/portfolio")({
       { property: "og:description", content: "DEEJARH AI Portfolio with simulated Solana memecoin data." },
     ],
   }),
-  component: () => <PortfolioOverview />,
+  component: () => <div className="grid gap-4 lg:grid-cols-2"><PortfolioOverview /><EngineStatusPanel /></div>,
 });

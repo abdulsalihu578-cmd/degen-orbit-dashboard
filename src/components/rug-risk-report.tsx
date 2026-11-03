@@ -15,7 +15,7 @@ export function RugRiskReport({ token, initiallyExpanded = false }: { token: Tok
   const report = assessRugRisk(token);
   return <section aria-label={`${token.symbol} rug-pull risk`} className="min-w-0 border-t border-border pt-3" onClick={event => event.stopPropagation()}>
     <div className="flex flex-wrap items-start justify-between gap-2">
-      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><RiskBadge rating={report.rating} /><h3 className="text-xs font-semibold">Early rug-pull risk</h3><span className="text-[10px] font-semibold text-warning">SIMULATED</span></div><p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{report.summary}</p></div>
+      <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><RiskBadge rating={report.rating} /><h3 className="text-xs font-semibold">Early rug-pull risk</h3><span className="text-[10px] font-semibold text-warning">DEMO DATA</span></div><p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{report.summary}</p></div>
       <Button size="sm" variant="ghost" aria-expanded={expanded} aria-label={`${expanded ? "Hide" : "Show"} risk checks for ${token.symbol}`} onClick={() => setExpanded(value => !value)}>{expanded ? <ChevronUp /> : <ChevronDown />}{expanded ? "Hide checks" : "Risk checks"}</Button>
     </div>
     {expanded && <div className="mt-3 space-y-3">

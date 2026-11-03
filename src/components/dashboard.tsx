@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { engineConfig, engineQuery } from "@/lib/engine-api";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Search, TrendingUp, TrendingDown, Sparkles, OctagonAlert, Clock, ChartCandlestick } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -42,20 +44,23 @@ function Stat({ label, value, change }: { label: string; value: string; change?:
 }
 
 export function PortfolioOverview() {
-  const total = holdings.reduce((s, h) => s + h.value, 0);
+  const engine = useQuery(engineQuery("portfolio"));
+  const balance = engine.data?.equityUsd ?? engineConfig.paperStartingBalance;
+  const pnl = engine.data ? engine.data.realizedPnlUsd + engine.data.unrealizedPnlUsd : null;
   return (
-    <Panel title="Portfolio overview" action={<span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning">SIMULATED</span>}>
+    <Panel title="Portfolio overview" action={<span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">{engine.data ? "PAPER TRADING" : "DEMO DATA"}</span>}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs text-muted-foreground">Total value</p>
-          <p className="font-mono text-3xl font-bold">{fmtUsd(total)}</p>
-          <Change v={8.6} />
+          <p className="text-xs text-muted-foreground">Paper-trading balance</p>
+          <p className="font-mono text-3xl font-bold">{fmtUsd(balance)}</p>
+          <p className="text-xs text-muted-foreground">Starting balance {fmtUsd(engineConfig.paperStartingBalance)} · live trading disabled</p>
         </div>
         <div className="grid grid-cols-2 gap-2 text-right">
-          <Stat label="30d PnL" value="+$4,182" change={41.2} />
-          <Stat label="Win rate" value="64%" />
+          <Stat label="Paper P&L" value={pnl === null ? "—" : fmtUsd(pnl)} />
+          <Stat label="Engine" value={engine.data ? "Online" : "Offline"} />
         </div>
       </div>
+      <p className="mt-4 text-xs font-semibold text-warning">DEMO DATA below — illustrative sample, not actual performance</p>
       <div className="mt-4 h-44">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={portfolioHistory}>
@@ -96,7 +101,7 @@ export function PortfolioOverview() {
 export function MarketOverview() {
   const movers = [...tokens].sort((a, b) => b.change24h - a.change24h).slice(0, 4);
   return (
-    <Panel title="Market overview">
+    <Panel title="Market overview" action={<span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">DEMO DATA</span>}>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label="SOL" value={fmtUsd(market.solPrice)} change={market.solChange} />
         <Stat label="Meme market cap" value={fmtUsd(market.memeMcap)} change={market.memeMcapChange} />
@@ -148,7 +153,7 @@ export function TokenScanner({ className }: { className?: string }) {
     [q, risk],
   );
   return (
-    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2 text-[10px] font-semibold text-warning"><Sparkles className="h-4 w-4" />SIMULATED DATA</span>}>
+    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2 text-[10px] font-semibold text-warning"><Sparkles className="h-4 w-4" />DEMO DATA</span>}>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

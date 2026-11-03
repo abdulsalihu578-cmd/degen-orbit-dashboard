@@ -69,7 +69,7 @@ export function TokenChart({ token, onClose }: { token: Token; onClose: () => vo
       <DialogContent className="w-[calc(100%-1rem)] max-w-5xl max-h-[92dvh] overflow-y-auto rounded-lg p-3 sm:p-6">
         <DialogHeader className="pr-7 text-left">
           <DialogTitle className="tracking-normal">{token.symbol} / USD <span className="text-sm font-normal text-muted-foreground">{token.name}</span></DialogTitle>
-          <DialogDescription><span className="font-semibold text-warning">SIMULATED DATA</span> · Sample prices and volume · No live market API</DialogDescription>
+          <DialogDescription><span className="font-semibold text-warning">DEMO DATA</span> · Sample prices and volume · No live market API</DialogDescription>
         </DialogHeader>
         {token.suspicious && <p className="text-xs font-semibold text-destructive">Suspicious token — do not trade · {token.warnings?.join(" · ")}</p>}
         <div className="flex flex-wrap items-end justify-between gap-3">
