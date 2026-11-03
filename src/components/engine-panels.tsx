@@ -25,7 +25,7 @@ export function EngineStatusPanel() {
     <Panel title="Trading engine" action={<span className="flex items-center gap-1 text-[10px] font-semibold text-muted-foreground"><PlugZap className="h-3.5 w-3.5" />{connected ? "CONFIGURED" : "NOT CONNECTED"}</span>}>
       <div className="mb-3 flex items-center gap-2 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs">
         <ShieldOff className="h-4 w-4 shrink-0 text-destructive" />
-        <span>Live trading is <b>disabled</b>{LIVE_TRADING_ENABLED ? "" : ""}. Paper trading only once the engine is connected.</span>
+        <span>Live trading is <b>{LIVE_TRADING_ENABLED ? "enabled" : "disabled"}</b>. Paper trading only once the engine is connected.</span>
       </div>
       <div className="space-y-4 text-sm">
         <div>

@@ -101,7 +101,7 @@ export function PortfolioOverview() {
 export function MarketOverview() {
   const movers = [...tokens].sort((a, b) => b.change24h - a.change24h).slice(0, 4);
   return (
-    <Panel title="Market overview">
+    <Panel title="Market overview" action={<span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">DEMO DATA</span>}>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat label="SOL" value={fmtUsd(market.solPrice)} change={market.solChange} />
         <Stat label="Meme market cap" value={fmtUsd(market.memeMcap)} change={market.memeMcapChange} />
@@ -153,7 +153,7 @@ export function TokenScanner({ className }: { className?: string }) {
     [q, risk],
   );
   return (
-    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2 text-[10px] font-semibold text-warning"><Sparkles className="h-4 w-4" />SIMULATED DATA</span>}>
+    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2 text-[10px] font-semibold text-warning"><Sparkles className="h-4 w-4" />DEMO DATA</span>}>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

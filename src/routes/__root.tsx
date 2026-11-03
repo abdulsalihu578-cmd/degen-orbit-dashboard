@@ -130,7 +130,7 @@ function RootComponent() {
               <SidebarTrigger />
               <span className="font-semibold md:hidden">DEEJARH <span className="text-brand">AI</span></span>
               <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-success" /> Simulated feed
+                <span className="h-2 w-2 animate-pulse rounded-full bg-warning" /> DEMO DATA · engine not connected
               </span>
             </header>
             <main className="flex-1 p-3 md:p-6">

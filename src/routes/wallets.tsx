@@ -42,7 +42,7 @@ function WalletTracker() {
         ))}
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Wallet rankings" action={<Trophy className="h-4 w-4 text-warning" />}>
+        <Panel title="Wallet rankings" action={<span className="flex items-center gap-2 text-[10px] font-bold text-warning">DEMO DATA<Trophy className="h-4 w-4" /></span>}>
           <ul className="space-y-2">
             {ranked.map((x, i) => (
               <li key={x.address}>
@@ -78,7 +78,7 @@ function WalletTracker() {
           <Activity items={w.activity.map((a) => ({ ...a, label: w.label }))} />
         </Panel>
       </div>
-      <Panel title="Live activity feed">
+      <Panel title="Demo activity feed" action={<span className="text-[10px] font-bold text-warning">DEMO DATA</span>}>
         <Activity items={feed} />
       </Panel>
     </div>
