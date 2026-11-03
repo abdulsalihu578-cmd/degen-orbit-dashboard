@@ -14,8 +14,8 @@ export function parseStartingBalance(raw: unknown): number {
 }
 
 export const engineConfig = {
-  baseUrl: (import.meta.env.VITE_TRADING_ENGINE_URL as string | undefined)?.replace(/\/$/, "") || null,
-  paperStartingBalance: parseStartingBalance(import.meta.env.VITE_PAPER_STARTING_BALANCE),
+  baseUrl: (import.meta.env["VITE_TRADING_ENGINE_URL"] as string | undefined)?.replace(/\/$/, "") || null,
+  paperStartingBalance: parseStartingBalance(import.meta.env["VITE_PAPER_STARTING_BALANCE"]),
 };
 
 export const isEngineConfigured = () => engineConfig.baseUrl !== null;
