@@ -22,8 +22,21 @@ export const riskSamples: Record<string, RiskObservation> = {
   CHILLCAT: { devSells2h: 1, devHoldingPct: 21, mintActive: false, freezeActive: false, top10Pct: 49, unusualTx15m: 4, blockedSells: false, liquidityChange15m: -22, liquidityLocked: false },
 };
 
-export function assessRugRisk(token: Token, observation: RiskObservation | undefined = riskSamples[token.symbol]) {
-  if (!observation) return { rating: "YELLOW" as RiskRating, checks: [] as RiskCheck[], summary: "Risk observations unavailable. Safety cannot be assessed." };
+export function assessRugRisk(
+  token: Token,
+  observation: RiskObservation | undefined = token.source === "LIVE" ? undefined : riskSamples[token.symbol],
+) {
+  if (!observation) {
+    return {
+      rating: "YELLOW" as RiskRating,
+      unverified: true,
+      checks: [] as RiskCheck[],
+      summary:
+        token.source === "LIVE"
+          ? "Live market data only — holder, developer-wallet and liquidity-lock observations are not available, so this token stays UNVERIFIED."
+          : "Risk observations unavailable. Safety cannot be assessed.",
+    };
+  }
   const o = observation;
   const checks: RiskCheck[] = [
     { name: "Developer wallet", rating: o.devSells2h >= 3 || o.devHoldingPct >= 20 ? "RED" : o.devSells2h > 0 || o.devHoldingPct >= 10 ? "YELLOW" : "GREEN", explanation: `${o.devSells2h} developer sells in 2h; developer holds ${o.devHoldingPct}% of supply. ${o.devSells2h >= 3 || o.devHoldingPct >= 20 ? "Repeated exits or concentrated developer ownership increase dump risk." : o.devSells2h > 0 ? "Developer selling warrants attention." : "No developer sells observed in this sample."}` },
@@ -34,5 +47,5 @@ export function assessRugRisk(token: Token, observation: RiskObservation | undef
   ];
   const rating: RiskRating = checks.some(c => c.rating === "RED") ? "RED" : checks.some(c => c.rating === "YELLOW") ? "YELLOW" : "GREEN";
   const summary = rating === "GREEN" ? "No elevated warning signals in this sample. Not a safety guarantee." : checks.filter(c => c.rating === rating).map(c => c.name).join(" · ");
-  return { rating, checks, summary };
+  return { rating, unverified: false, checks, summary };
 }

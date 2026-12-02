@@ -5,6 +5,8 @@ import { tokens } from "@/lib/mock-data";
 import { TokenScanner } from "@/components/dashboard";
 
 vi.mock("@/components/token-chart", () => ({ TokenChart: ({ token, onClose }: { token: { symbol: string }; onClose: () => void }) => <div role="dialog" aria-label={token.symbol}><button onClick={onClose}>Close chart</button></div> }));
+// Scanner tests use the demo fallback, so no live market request is made.
+vi.mock("@/hooks/use-market-data", () => ({ useLiveMarket: () => ({ data: undefined }), useTokenDetail: () => ({ data: undefined }) }));
 afterEach(cleanup);
 
 describe("On-demand scanner charts", () => {

@@ -1,4 +1,7 @@
 // Simulated data only — no real wallets, prices, or trades.
+// Live tokens reuse this shape; fields the live source cannot provide stay null.
+export type DataSource = "LIVE" | "DEMO";
+
 export type Token = {
   symbol: string;
   name: string;
@@ -7,13 +10,17 @@ export type Token = {
   volume24h: number;
   liquidity: number;
   mcap: number;
-  holders: number;
-  ageHours: number;
-  aiScore: number; // 0-100
-  risk: "Low" | "Medium" | "High";
-  signal: "Buy" | "Watch" | "Avoid";
+  holders: number | null; // null = live source has no holder data (UNVERIFIED)
+  ageHours: number | null;
+  aiScore: number | null; // 0-100, null = no AI score for live tokens
+  risk: "Low" | "Medium" | "High" | "Unverified";
+  signal: "Buy" | "Watch" | "Avoid" | "Unverified";
   suspicious?: boolean;
   warnings?: string[];
+  source?: DataSource; // undefined/"DEMO" = sample data
+  address?: string;
+  dex?: string;
+  pairUrl?: string;
 };
 
 export const tokens: Token[] = [

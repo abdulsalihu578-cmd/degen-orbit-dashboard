@@ -8,7 +8,8 @@ export type SimulatedCandle = { time: number; open: number; high: number; low: n
 export function simulatedCandles(token: Token, timeframe: ChartTimeframe): SimulatedCandle[] {
   const interval = chartTimeframes[timeframe];
   const end = Math.floor(Date.UTC(2026, 10, 1, 6) / 1000 / interval) * interval;
-  const count = Math.max(1, Math.min(60, Math.floor(token.ageHours * 3600 / interval)));
+  const ageHours = token.ageHours ?? 24;
+  const count = Math.max(1, Math.min(60, Math.floor(ageHours * 3600 / interval)));
   const seed = [...token.symbol].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   const drift = Math.max(-0.2, Math.min(0.3, token.change24h / 100)) * Math.min(count * interval / 86400, 1);
   const closes = Array.from({ length: count }, (_, i) => token.price * (1 - drift * (1 - (i + 1) / count) + (Math.sin((i + seed) * 1.7) - Math.sin((count - 1 + seed) * 1.7)) * 0.012));

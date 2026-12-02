@@ -4,3 +4,4 @@
 - [x] Add five simulated rug-pull checks with explained traffic-light ratings.
 - [x] Integrate risk details in scanner and token chart without auto-opening charts.
 - [x] Test detection rules and verify desktop/mobile risk flows.
+- [x] Phase 1: server-side DexScreener Solana market data plus Solana RPC mint info, with cache and rate-limit protection, LIVE/DEMO indicators and demo fallback. Paper trading only.

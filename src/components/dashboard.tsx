@@ -7,9 +7,18 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { TokenChart } from "@/components/token-chart";
 import { RiskBadge, RugRiskReport } from "@/components/rug-risk-report";
+import { DataSourceBadge } from "@/components/data-source-badge";
 import { assessRugRisk, type RiskRating } from "@/lib/rug-risk";
-import { holdings, market, portfolioHistory, tokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
+import { holdings, market as demoMarket, portfolioHistory, tokens as demoTokens, fmtPct, fmtUsd, type Token } from "@/lib/mock-data";
+import { useLiveMarket } from "@/hooks/use-market-data";
+import type { LiveMarketResult } from "@/lib/market-data";
 import { cn } from "@/lib/utils";
+
+type LiveMarket = Extract<LiveMarketResult, { source: "LIVE" }>;
+
+function selectLiveMarket(data: LiveMarketResult | undefined): LiveMarket | null {
+  return data && data.source === "LIVE" ? data : null;
+}
 
 export function Panel({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string | undefined }) {
   return (
@@ -33,12 +42,12 @@ function Change({ v }: { v: number }) {
   );
 }
 
-function Stat({ label, value, change }: { label: string; value: string; change?: number }) {
+function Stat({ label, value, change }: { label: string; value: string; change?: number | null | undefined }) {
   return (
     <div className="rounded-lg border border-border bg-muted/40 p-3">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-mono text-lg font-semibold">{value}</p>
-      {change !== undefined && <Change v={change} />}
+      {change != null && <Change v={change} />}
     </div>
   );
 }
@@ -99,29 +108,47 @@ export function PortfolioOverview() {
 }
 
 export function MarketOverview() {
-  const movers = [...tokens].sort((a, b) => b.change24h - a.change24h).slice(0, 4);
+  const live = useLiveMarket();
+  const result = live.data;
+  const market = selectLiveMarket(result);
+  const movers = [...(market ? market.tokens : demoTokens)].sort((a, b) => b.change24h - a.change24h).slice(0, 4);
+  const breadth = market ? market.market.breadth : demoMarket.sentiment;
   return (
-    <Panel title="Market overview" action={<span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">DEMO DATA</span>}>
+    <Panel title="Market overview" action={<DataSourceBadge source={market ? "LIVE" : "DEMO"} updatedAt={result?.updatedAt} />}>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-        <Stat label="SOL" value={fmtUsd(market.solPrice)} change={market.solChange} />
-        <Stat label="Meme market cap" value={fmtUsd(market.memeMcap)} change={market.memeMcapChange} />
-        <Stat label="DEX volume 24h" value={fmtUsd(market.dexVolume)} />
-        <Stat label="New launches" value={market.newLaunches.toLocaleString()} />
+        <Stat
+          label="SOL"
+          value={market ? (market.market.solPrice === null ? "—" : fmtUsd(market.market.solPrice)) : fmtUsd(demoMarket.solPrice)}
+          change={market ? market.market.solChange : demoMarket.solChange}
+        />
+        <Stat
+          label={market ? "Tracked market cap" : "Meme market cap"}
+          value={fmtUsd(market ? market.market.trackedMcap : demoMarket.memeMcap)}
+          change={market ? undefined : demoMarket.memeMcapChange}
+        />
+        <Stat
+          label={market ? "Tracked volume 24h" : "DEX volume 24h"}
+          value={fmtUsd(market ? market.market.trackedVolume24h : demoMarket.dexVolume)}
+        />
+        <Stat
+          label={market ? "Tracked tokens" : "New launches"}
+          value={market ? market.market.trackedCount.toString() : demoMarket.newLaunches.toLocaleString()}
+        />
       </div>
       <div className="mt-4">
         <div className="mb-1 flex justify-between text-xs text-muted-foreground">
-          <span>Sentiment</span>
-          <span className="font-mono text-foreground">{market.sentiment} · Greed</span>
+          <span>{market ? "Market breadth" : "Sentiment"}</span>
+          <span className="font-mono text-foreground">{market ? `${breadth}% up 24h` : `${demoMarket.sentiment} · Greed`}</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-muted">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${market.sentiment}%` }} />
+          <div className="h-full rounded-full bg-brand" style={{ width: `${breadth}%` }} />
         </div>
       </div>
       <p className="mt-5 mb-2 text-xs text-muted-foreground">Top movers (24h)</p>
       <div className="grid grid-cols-2 gap-2">
         {movers.map((t) => (
-          <div key={t.symbol} className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
-            <span className="text-sm font-medium">{t.symbol}</span>
+          <div key={t.address ?? t.symbol} className="flex items-center justify-between rounded-lg bg-muted/40 px-3 py-2">
+            <span className="truncate text-sm font-medium">{t.symbol}</span>
             <Change v={t.change24h} />
           </div>
         ))}
@@ -134,26 +161,48 @@ const signalStyle: Record<Token["signal"], string> = {
   Buy: "bg-primary text-primary-foreground",
   Watch: "bg-secondary text-secondary-foreground",
   Avoid: "bg-destructive/20 text-destructive",
+  Unverified: "bg-muted text-muted-foreground",
 };
 
+const tokenKey = (token: Token) => token.address ?? token.symbol;
+const holderLabel = (holders: number | null) => (holders === null ? "UNVERIFIED" : holders.toLocaleString());
+
+function TokenStatus({ token }: { token: Token }) {
+  const report = assessRugRisk(token);
+  if (report.unverified) return <RiskBadge rating={report.rating} unverified />;
+  const signal = report.rating === "RED" ? "Avoid" : token.signal;
+  return (
+    <>
+      <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[signal])}>{signal}</span>
+      <RiskBadge rating={report.rating} />
+    </>
+  );
+}
+
 export function TokenScanner({ className }: { className?: string }) {
-  const [selectedToken, setSelectedToken] = useState<Token | null>(null);
+  const live = useLiveMarket();
+  const result = live.data;
+  const market = selectLiveMarket(result);
+  const source = market ? "LIVE" : "DEMO";
+  const sourceTokens = market ? market.tokens : demoTokens;
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [risk, setRisk] = useState<"All" | RiskRating | "Suspicious" | "New">("All");
+  const selectedToken = selectedKey ? sourceTokens.find((t) => tokenKey(t) === selectedKey) ?? null : null;
   const list = useMemo(
     () =>
-      tokens
+      sourceTokens
         .filter((t) => {
           if (risk === "Suspicious") return t.suspicious || assessRugRisk(t).rating === "RED";
-          if (risk === "New") return t.ageHours < 24;
+          if (risk === "New") return t.ageHours !== null && t.ageHours < 24;
           return risk === "All" || assessRugRisk(t).rating === risk;
         })
-        .filter((t) => (t.symbol + t.name).toLowerCase().includes(q.toLowerCase()))
-        .sort((a, b) => b.aiScore - a.aiScore),
-    [q, risk],
+        .filter((t) => (t.symbol + t.name + (t.address ?? "")).toLowerCase().includes(q.toLowerCase()))
+        .sort((a, b) => (b.aiScore ?? 0) - (a.aiScore ?? 0) || b.volume24h - a.volume24h),
+    [sourceTokens, q, risk],
   );
   return (
-    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2 text-[10px] font-semibold text-warning"><Sparkles className="h-4 w-4" />DEMO DATA</span>}>
+    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-muted-foreground" /><DataSourceBadge source={source} updatedAt={result?.updatedAt} /></span>}>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -169,17 +218,21 @@ export function TokenScanner({ className }: { className?: string }) {
       </div>
       <div className="space-y-2">
         {list.map((t) => (
-          <div key={t.symbol} onClick={() => setSelectedToken(t)} className={cn("grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/30 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center", t.suspicious ? "border-destructive/60 bg-destructive/5" : "border-border bg-muted/30")}>
+          <div key={tokenKey(t)} onClick={() => setSelectedKey(tokenKey(t))} className={cn("grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-lg border p-3 transition-colors hover:bg-accent/30 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto] md:items-center", t.suspicious ? "border-destructive/60 bg-destructive/5" : "border-border bg-muted/30")}>
             <div className="flex items-center gap-3">
-              <div className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono text-xs font-bold" style={{ background: `conic-gradient(var(--primary) ${t.aiScore * 3.6}deg, var(--muted) 0)` }}>
-                <span className="grid h-8 w-8 place-items-center rounded-full bg-card">{t.aiScore}</span>
+              <div
+                className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full font-mono text-xs font-bold"
+                style={{ background: t.aiScore === null ? "var(--muted)" : `conic-gradient(var(--primary) ${t.aiScore * 3.6}deg, var(--muted) 0)` }}
+                title={t.aiScore === null ? "No AI score for live market data" : `AI score ${t.aiScore}`}
+              >
+                <span className="grid h-8 w-8 place-items-center rounded-full bg-card">{t.aiScore ?? "—"}</span>
               </div>
               <div className="min-w-0">
-                <Button variant="link" onClick={(event) => { event.stopPropagation(); setSelectedToken(t); }} aria-label={`Open ${t.symbol} chart`} className="h-auto max-w-full justify-start whitespace-normal p-0 text-left text-sm font-semibold text-foreground">
+                <Button variant="link" onClick={(event) => { event.stopPropagation(); setSelectedKey(tokenKey(t)); }} aria-label={`Open ${t.symbol} chart`} className="h-auto max-w-full justify-start whitespace-normal p-0 text-left text-sm font-semibold text-foreground">
                   {t.symbol} <span className="font-normal text-muted-foreground">{t.name}</span>
-                  {t.ageHours < 24 && (
+                  {t.ageHours !== null && t.ageHours < 24 && (
                     <span className="ml-2 inline-flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-primary">
-                      <Clock className="h-2.5 w-2.5" />NEW · {t.ageHours}h
+                      <Clock className="h-2.5 w-2.5" />NEW · {Number(t.ageHours.toFixed(1))}h
                     </span>
                   )}
                 </Button>
@@ -187,14 +240,13 @@ export function TokenScanner({ className }: { className?: string }) {
               </div>
             </div>
             <div className="flex flex-col items-end gap-1 md:hidden">
-              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal])}>{assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal}</span>
-              <RiskBadge rating={assessRugRisk(t).rating} />
+              <TokenStatus token={t} />
             </div>
             <div className="col-span-2 grid grid-cols-4 gap-2 font-mono text-xs md:col-span-3">
               <div><p className="text-muted-foreground">Liq</p>{fmtUsd(t.liquidity)}</div>
               <div><p className="text-muted-foreground">Vol 24h</p>{fmtUsd(t.volume24h)}</div>
               <div><p className="text-muted-foreground">MCap</p>{fmtUsd(t.mcap)}</div>
-              <div><p className="text-muted-foreground">Holders</p>{t.holders.toLocaleString()}</div>
+              <div><p className="text-muted-foreground">Holders</p>{holderLabel(t.holders)}</div>
             </div>
             {t.suspicious && (
               <div className="col-span-2 rounded-md border border-destructive/50 bg-destructive/10 p-2.5 md:col-span-5">
@@ -211,16 +263,15 @@ export function TokenScanner({ className }: { className?: string }) {
               </div>
             )}
             <div className="hidden flex-col items-end gap-1 md:flex">
-              <span className={cn("rounded px-2 py-0.5 text-[10px] font-semibold", signalStyle[assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal])}>{assessRugRisk(t).rating === "RED" ? "Avoid" : t.signal}</span>
-              <RiskBadge rating={assessRugRisk(t).rating} />
+              <TokenStatus token={t} />
             </div>
             <div className="col-span-2 md:col-span-5"><RugRiskReport token={t} /></div>
-            <div className="col-span-2 flex justify-end md:col-span-5"><Button size="sm" variant="outline" aria-label={`View Chart for ${t.symbol}`} onClick={(event) => { event.stopPropagation(); setSelectedToken(t); }}><ChartCandlestick />View Chart</Button></div>
+            <div className="col-span-2 flex justify-end md:col-span-5"><Button size="sm" variant="outline" aria-label={`View Chart for ${t.symbol}`} onClick={(event) => { event.stopPropagation(); setSelectedKey(tokenKey(t)); }}><ChartCandlestick />View Chart</Button></div>
           </div>
         ))}
         {list.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No tokens match.</p>}
       </div>
-      {selectedToken && <TokenChart key={selectedToken.symbol} token={selectedToken} onClose={() => setSelectedToken(null)} />}
+      {selectedToken && <TokenChart key={tokenKey(selectedToken)} token={selectedToken} onClose={() => setSelectedKey(null)} />}
     </Panel>
   );
 }
