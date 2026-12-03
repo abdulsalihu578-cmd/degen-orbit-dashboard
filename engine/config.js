@@ -11,6 +11,16 @@ const CONFIG = {
     maxPortfolioExposurePercent: 20
   },
 
+  fees: {
+    // Paper-only taker fee charged on both entries and exits.
+    paperTradingFeePercent: 0.25
+  },
+
+  marketData: {
+    // Snapshots older than this are STALE and may not open new paper positions.
+    maxAgeMs: 60000
+  },
+
   safety: {
     minimumLiquidityUSD: 10000,
     blockHighRiskTokens: true,

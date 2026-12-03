@@ -210,10 +210,12 @@ describe("live market fallback", () => {
   it("returns LIVE data with a market summary", async () => {
     const token = pairToToken(pair());
     if (!token) throw new Error("fixture mapping failed");
+    const dataAsOf = new Date().toISOString();
     const result = await loadLiveMarket(async () => ({
       tokens: [token],
       solPrice: 150,
       solChange: 1.5,
+      dataAsOf,
     }));
     expect(result.source).toBe("LIVE");
     if (result.source !== "LIVE") return;
@@ -221,6 +223,21 @@ describe("live market fallback", () => {
     expect(result.market.trackedCount).toBe(1);
     expect(result.market.solPrice).toBe(150);
     expect(result.reason).toBeNull();
+    expect(result.dataAsOf).toBe(dataAsOf);
+    expect(result.stale).toBe(false);
+  });
+
+  it("flags a snapshot older than 60 seconds as stale", async () => {
+    const token = pairToToken(pair());
+    if (!token) throw new Error("fixture mapping failed");
+    const result = await loadLiveMarket(async () => ({
+      tokens: [token],
+      solPrice: 150,
+      solChange: 1.5,
+      dataAsOf: new Date(Date.now() - 61_000).toISOString(),
+    }));
+    expect(result.source).toBe("LIVE");
+    expect(result.stale).toBe(true);
   });
 
   it("falls back to DEMO when the upstream request throws", async () => {
@@ -239,6 +256,7 @@ describe("live market fallback", () => {
       tokens: [],
       solPrice: null,
       solChange: null,
+      dataAsOf: new Date().toISOString(),
     }));
     expect(result.source).toBe("DEMO");
     expect(result.reason).toContain("No live Solana pairs");

@@ -9,13 +9,31 @@ import {
   type LiveSnapshot,
   type MarketSummary,
 } from "./dexscreener";
+import { assessFreshness } from "./freshness";
 import { fetchMintInfo, type MintInfo } from "./solana-rpc";
 
 export type { MarketSummary, MintInfo };
 
 export type LiveMarketResult =
-  | { source: "LIVE"; tokens: Token[]; market: MarketSummary; updatedAt: string; reason: null }
-  | { source: "DEMO"; tokens: []; market: null; updatedAt: string; reason: string };
+  | {
+      source: "LIVE";
+      tokens: Token[];
+      market: MarketSummary;
+      updatedAt: string;
+      // Real upstream fetch time and whether it is older than the 60s limit.
+      dataAsOf: string;
+      stale: boolean;
+      reason: null;
+    }
+  | {
+      source: "DEMO";
+      tokens: [];
+      market: null;
+      updatedAt: string;
+      dataAsOf: null;
+      stale: true;
+      reason: string;
+    };
 
 export type TokenDetailResult = {
   source: "LIVE" | "DEMO";
@@ -41,6 +59,8 @@ export async function loadLiveMarket(
         tokens: [],
         market: null,
         updatedAt,
+        dataAsOf: null,
+        stale: true,
         reason: "No live Solana pairs returned.",
       };
     }
@@ -49,11 +69,21 @@ export async function loadLiveMarket(
       tokens: snapshot.tokens,
       market: summarizeMarket(snapshot.tokens, snapshot.solPrice, snapshot.solChange),
       updatedAt,
+      dataAsOf: snapshot.dataAsOf,
+      stale: !assessFreshness(snapshot.dataAsOf, Date.parse(updatedAt)).fresh,
       reason: null,
     };
   } catch (error) {
     console.error("[market-data] live market unavailable, using demo data:", error);
-    return { source: "DEMO", tokens: [], market: null, updatedAt, reason: describe(error) };
+    return {
+      source: "DEMO",
+      tokens: [],
+      market: null,
+      updatedAt,
+      dataAsOf: null,
+      stale: true,
+      reason: describe(error),
+    };
   }
 }
 

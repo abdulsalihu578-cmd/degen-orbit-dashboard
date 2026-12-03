@@ -3,7 +3,7 @@
 // holder counts or liquidity-lock status, so those stay unverified on the token.
 
 import type { Token } from "@/lib/mock-data";
-import { cached, fetchJson, isSolanaAddress, readServerEnv } from "./http";
+import { cached, cachedEntry, fetchJson, isSolanaAddress, readServerEnv } from "./http";
 
 export const SOL_MINT = "So11111111111111111111111111111111111111112";
 
@@ -44,6 +44,9 @@ export type LiveSnapshot = {
   tokens: Token[];
   solPrice: number | null;
   solChange: number | null;
+  // When the upstream data was actually fetched (oldest part of the snapshot),
+  // so consumers can tell fresh data from a reused stale cache entry.
+  dataAsOf: string;
 };
 
 export type MarketSummary = {
@@ -153,18 +156,25 @@ async function fetchLatestSolanaAddresses(): Promise<string[]> {
 
 export async function fetchLiveSnapshot(): Promise<LiveSnapshot> {
   const [profiles, watch] = await Promise.allSettled([
-    cached("dexscreener:profiles", TTL_MS, fetchLatestSolanaAddresses),
-    cached("dexscreener:watchlist", TTL_MS, () => fetchPairs(WATCHLIST)),
+    cachedEntry("dexscreener:profiles", TTL_MS, fetchLatestSolanaAddresses),
+    cachedEntry("dexscreener:watchlist", TTL_MS, () => fetchPairs(WATCHLIST)),
   ]);
-  const discovered = profiles.status === "fulfilled" ? profiles.value : [];
-  const watchPairs = watch.status === "fulfilled" ? watch.value : [];
+  const discoveredEntry = profiles.status === "fulfilled" ? profiles.value : null;
+  const watchEntry = watch.status === "fulfilled" ? watch.value : null;
+  const discovered = discoveredEntry?.value ?? [];
+  const watchPairs = watchEntry?.value ?? [];
+  const fetchedAt: number[] = [];
+  if (discoveredEntry) fetchedAt.push(discoveredEntry.storedAt);
+  if (watchEntry) fetchedAt.push(watchEntry.storedAt);
 
   let discoveredPairs: DexPair[] = [];
   if (discovered.length > 0) {
     try {
-      discoveredPairs = await cached(`dexscreener:batch:${discovered.join(",")}`, TTL_MS, () =>
+      const batch = await cachedEntry(`dexscreener:batch:${discovered.join(",")}`, TTL_MS, () =>
         fetchPairs(discovered),
       );
+      discoveredPairs = batch.value;
+      fetchedAt.push(batch.storedAt);
     } catch (error) {
       console.error("[market-data] DexScreener batch lookup failed:", error);
     }
@@ -184,6 +194,7 @@ export async function fetchLiveSnapshot(): Promise<LiveSnapshot> {
     tokens,
     solPrice: Number.isFinite(solPrice) && solPrice > 0 ? solPrice : null,
     solChange: solPair?.priceChange?.h24 ?? null,
+    dataAsOf: new Date(fetchedAt.length ? Math.min(...fetchedAt) : Date.now()).toISOString(),
   };
 }
 

@@ -114,7 +114,7 @@ export function MarketOverview() {
   const movers = [...(market ? market.tokens : demoTokens)].sort((a, b) => b.change24h - a.change24h).slice(0, 4);
   const breadth = market ? market.market.breadth : demoMarket.sentiment;
   return (
-    <Panel title="Market overview" action={<DataSourceBadge source={market ? "LIVE" : "DEMO"} updatedAt={result?.updatedAt} />}>
+    <Panel title="Market overview" action={<DataSourceBadge source={market ? "LIVE" : "DEMO"} updatedAt={result?.updatedAt} stale={result?.stale} />}>
       <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <Stat
           label="SOL"
@@ -202,7 +202,7 @@ export function TokenScanner({ className }: { className?: string }) {
     [sourceTokens, q, risk],
   );
   return (
-    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-muted-foreground" /><DataSourceBadge source={source} updatedAt={result?.updatedAt} /></span>}>
+    <Panel className={className} title="Token scanner" action={<span className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-muted-foreground" /><DataSourceBadge source={source} updatedAt={result?.updatedAt} stale={result?.stale} /></span>}>
       <div className="mb-3 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

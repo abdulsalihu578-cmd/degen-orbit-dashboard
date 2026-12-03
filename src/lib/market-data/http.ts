@@ -53,25 +53,33 @@ function store(key: string, value: unknown, ttlMs: number) {
   cache.set(key, { value, expiresAt: now + ttlMs, storedAt: now });
 }
 
+export type CachedValue<T> = { value: T; storedAt: number };
+
 // Serves a cached value while fresh, reuses a stale value when the upstream call
 // fails inside `staleTtlMs`, and coalesces concurrent loads for the same key.
-export function cached<T>(
+// `storedAt` is the real upstream fetch time, so a reused stale entry can still
+// be reported as stale to callers that need to detect ageing data.
+export function cachedEntry<T>(
   key: string,
   ttlMs: number,
   loader: () => Promise<T>,
   staleTtlMs = ttlMs * 20,
-): Promise<T> {
+): Promise<CachedValue<T>> {
   const entry = cache.get(key);
-  if (entry && entry.expiresAt > Date.now()) return Promise.resolve(entry.value as T);
+  if (entry && entry.expiresAt > Date.now()) {
+    return Promise.resolve({ value: entry.value as T, storedAt: entry.storedAt });
+  }
   const pending = inflight.get(key);
-  if (pending) return pending as Promise<T>;
+  if (pending) return pending as Promise<CachedValue<T>>;
   const request = loader()
     .then((value) => {
       store(key, value, ttlMs);
-      return value;
+      return { value, storedAt: Date.now() };
     })
     .catch((error: unknown) => {
-      if (entry && Date.now() - entry.storedAt <= staleTtlMs) return entry.value as T;
+      if (entry && Date.now() - entry.storedAt <= staleTtlMs) {
+        return { value: entry.value as T, storedAt: entry.storedAt };
+      }
       throw error;
     })
     .finally(() => {
@@ -79,6 +87,15 @@ export function cached<T>(
     });
   inflight.set(key, request);
   return request;
+}
+
+export function cached<T>(
+  key: string,
+  ttlMs: number,
+  loader: () => Promise<T>,
+  staleTtlMs?: number,
+): Promise<T> {
+  return cachedEntry(key, ttlMs, loader, staleTtlMs).then((entry) => entry.value);
 }
 
 export type FetchJsonOptions = {

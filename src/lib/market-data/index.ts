@@ -9,10 +9,12 @@ import {
   type LiveMarketResult,
   type TokenDetailResult,
 } from "./server";
+import type { EngineCycleResult } from "./engine-runner";
 
 export type { LiveMarketResult, TokenDetailResult };
 export type { MarketSummary } from "./dexscreener";
 export type { MintInfo } from "./solana-rpc";
+export type { EngineCycleResult, EngineDecision } from "./engine-runner";
 
 const mintAddress = z
   .string()
@@ -26,3 +28,12 @@ export const getLiveMarket = createServerFn({ method: "GET" }).handler(
 export const getTokenDetail = createServerFn({ method: "GET" })
   .validator((address: unknown) => mintAddress.parse(address))
   .handler(async ({ data }): Promise<TokenDetailResult> => loadTokenDetail(data));
+
+// Paper-trading cycle over the same snapshot the dashboard renders. Read-only:
+// no wallet, no signing, no live execution.
+export const getEngineFeed = createServerFn({ method: "GET" }).handler(
+  async (): Promise<EngineCycleResult> => {
+    const { runEngineCycle } = await import("./engine-runner");
+    return runEngineCycle();
+  },
+);

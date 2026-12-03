@@ -2,7 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { PlugZap, ShieldOff } from "lucide-react";
 import { Panel } from "@/components/dashboard";
 import { engineQuery, isEngineConfigured, LIVE_TRADING_ENABLED } from "@/lib/engine-api";
+import { useEngineFeed } from "@/hooks/use-market-data";
 import { fmtUsd } from "@/lib/mock-data";
+import { cn } from "@/lib/utils";
 
 export function DemoBadge() {
   return <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-bold text-warning">DEMO DATA</span>;
@@ -13,6 +15,31 @@ function Empty({ text }: { text: string }) {
 }
 
 const notConnected = "Trading engine not connected — nothing to show yet.";
+
+// Server-side market feed status for the paper engine: freshness, how many
+// tokens were processed, and why entries were blocked.
+function MarketFeedStatus() {
+  const feed = useEngineFeed();
+  const data = feed.data;
+  const state = data ? (data.stale ? "STALE" : "FRESH") : feed.isError ? "OFFLINE" : "LOADING";
+  const unverified = data?.decisions.some((decision) => decision.reason === "UNVERIFIED_RISK") ?? false;
+  return (
+    <div className="mb-3 rounded-lg border border-border bg-muted/30 p-2.5 text-xs" aria-label="Paper engine market feed">
+      <p className="flex items-center justify-between gap-2">
+        <span className="text-muted-foreground">Paper engine feed</span>
+        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold", data?.stale ? "bg-warning/15 text-warning" : data ? "bg-success/15 text-success" : "bg-muted text-muted-foreground")}>{state}</span>
+      </p>
+      {data && (
+        <p className="mt-1 font-mono text-[10px] text-muted-foreground">
+          {data.source} · {data.freshness.ageMs === null ? "age unknown" : `${Math.round(data.freshness.ageMs / 1000)}s old`} · {data.processed} tokens · {data.opened} opened · {data.blocked} blocked
+        </p>
+      )}
+      {data?.stale && <p className="mt-1 text-[10px] font-semibold text-warning">New paper entries blocked — data is stale or unavailable.</p>}
+      {unverified && !data?.stale && <p className="mt-1 text-[10px] font-semibold text-warning">UNVERIFIED risk data — live tokens cannot open paper positions yet.</p>}
+      {!data && <Empty text={feed.isError ? "Could not reach the market feed." : "Loading market feed…"} />}
+    </div>
+  );
+}
 
 export function EngineStatusPanel() {
   const connected = isEngineConfigured();
@@ -27,6 +54,7 @@ export function EngineStatusPanel() {
         <ShieldOff className="h-4 w-4 shrink-0 text-destructive" />
         <span>Live trading is <b>{LIVE_TRADING_ENABLED ? "enabled" : "disabled"}</b>. Paper trading only once the engine is connected.</span>
       </div>
+      <MarketFeedStatus />
       <div className="space-y-4 text-sm">
         <div>
           <p className="mb-1.5 text-xs text-muted-foreground">Risk status</p>

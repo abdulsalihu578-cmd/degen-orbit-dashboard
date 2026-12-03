@@ -1,5 +1,7 @@
 import CONFIG from "./config.js";
 
+const feePercent = () => CONFIG.fees.paperTradingFeePercent;
+
 export class PortfolioManager {
   constructor(startingCapital) {
     if (!Number.isFinite(startingCapital) || startingCapital <= 0) {
@@ -11,6 +13,8 @@ export class PortfolioManager {
     this.positions = new Map();
     this.nextId = 1;
     this.dailyLoss = 0;
+    this.realizedPnL = 0;
+    this.feesPaidUSD = 0;
     this.paused = false;
   }
 
@@ -28,7 +32,10 @@ export class PortfolioManager {
     if (this.positions.has(token)) {
       throw new Error("Position already exists for this token.");
     }
-    if (amountUSD > this.cash) {
+
+    const entryFeeUSD = amountUSD * feePercent() / 100;
+
+    if (amountUSD + entryFeeUSD > this.cash) {
       throw new Error("Insufficient paper-trading cash.");
     }
 
@@ -50,10 +57,12 @@ export class PortfolioManager {
       entryPrice,
       quantity: amountUSD / entryPrice,
       currentPrice: entryPrice,
+      entryFeeUSD,
       status: "OPEN"
     };
 
-    this.cash -= amountUSD;
+    this.cash -= amountUSD + entryFeeUSD;
+    this.feesPaidUSD += entryFeeUSD;
     this.positions.set(token, position);
 
     return position;
@@ -70,9 +79,15 @@ export class PortfolioManager {
 
     return {
       token,
-      profitLoss:
-        position.quantity * currentPrice - position.amountUSD
+      profitLoss: this.unrealizedFor(position)
     };
+  }
+
+  // Unrealised P&L is net of the exit fee the position would pay if closed now.
+  unrealizedFor(position) {
+    const grossValue = position.quantity * position.currentPrice;
+    const exitFeeUSD = grossValue * feePercent() / 100;
+    return grossValue - exitFeeUSD - position.amountUSD - position.entryFeeUSD;
   }
 
   closePosition(token) {
@@ -80,28 +95,50 @@ export class PortfolioManager {
 
     if (!position) throw new Error("Position not found.");
 
-    const proceeds = position.quantity * position.currentPrice;
-    const profitLoss = proceeds - position.amountUSD;
+    const grossProceeds = position.quantity * position.currentPrice;
+    const exitFeeUSD = grossProceeds * feePercent() / 100;
+    const proceeds = grossProceeds - exitFeeUSD;
+    const profitLoss =
+      proceeds - position.amountUSD - position.entryFeeUSD;
 
     this.cash += proceeds;
+    this.feesPaidUSD += exitFeeUSD;
+    this.realizedPnL += profitLoss;
     this.positions.delete(token);
 
-    return { token, proceeds, profitLoss };
+    return {
+      token,
+      proceeds,
+      feesUSD: position.entryFeeUSD + exitFeeUSD,
+      profitLoss
+    };
   }
 
   getSummary() {
-    const openValue = [...this.positions.values()]
-      .reduce((total, p) => total + p.quantity * p.currentPrice, 0);
+    const positions = [...this.positions.values()];
+    const openValue = positions.reduce(
+      (total, p) => total + p.quantity * p.currentPrice, 0
+    );
+    const investedValue = positions.reduce(
+      (total, p) => total + p.amountUSD + p.entryFeeUSD, 0
+    );
+    const unrealizedPnL = positions.reduce(
+      (total, p) => total + this.unrealizedFor(p), 0
+    );
 
     return {
       cash: this.cash,
-      openPositions: this.positions.size,
+      openPositions: positions.length,
       openValue,
-      totalEquity: this.cash + openValue
+      investedValue,
+      unrealizedPnL,
+      realizedPnL: this.realizedPnL,
+      feesPaidUSD: this.feesPaidUSD,
+      totalEquity: this.cash + investedValue + unrealizedPnL
     };
   }
 
   emergencyStop() {
     this.paused = true;
   }
-  }
+}
