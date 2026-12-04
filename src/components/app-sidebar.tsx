@@ -10,7 +10,7 @@ const items = [
   { title: "Portfolio", url: "/portfolio", icon: Wallet },
   { title: "Markets", url: "/markets", icon: LineChart },
   { title: "Token Scanner", url: "/scanner", icon: ScanSearch },
-  { title: "Wallet Tracker", url: "/wallets", icon: Radar },
+  { title: "Smart Money", url: "/wallets", icon: Radar },
 ] as const;
 
 export function AppSidebar() {

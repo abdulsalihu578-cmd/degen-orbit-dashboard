@@ -1,103 +1,201 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Copy, Trophy } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+
 import { Panel } from "@/components/dashboard";
-import { trackedWallets, fmtUsd, shortAddr } from "@/lib/mock-data";
-import { cn } from "@/lib/utils";
+import { DataSourceBadge } from "@/components/data-source-badge";
+import { CopyPerformance } from "@/components/smart-money/copy-performance";
+import { OpportunityLog } from "@/components/smart-money/opportunity-log";
+import { TradeFeed } from "@/components/smart-money/trade-feed";
+import { TraderLeaderboard, TraderSummary } from "@/components/smart-money/trader-leaderboard";
+import { WatchedWallets } from "@/components/smart-money/watched-wallets";
+import {
+  useAddSmartMoneyWallet,
+  useRemoveSmartMoneyWallet,
+  useSmartMoney,
+} from "@/hooks/use-smart-money";
+import { fmtUsd } from "@/lib/mock-data";
 
 export const Route = createFileRoute("/wallets")({
   head: () => ({
     meta: [
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { title: "Wallet Tracker — DEEJARH AI" },
-      { name: "description", content: "Track simulated Solana wallets: buys, sells, PnL, win rate and rankings." },
-      { property: "og:title", content: "Wallet Tracker — DEEJARH AI" },
-      { property: "og:description", content: "Track simulated Solana wallets: buys, sells, PnL, win rate and rankings." },
+      { title: "Smart Money — DEEJARH AI" },
+      {
+        name: "description",
+        content:
+          "Discover and rank Solana traders, investigate their buys independently and paper-trade only what passes DEEJARH's own risk checks.",
+      },
+      { property: "og:title", content: "Smart Money — DEEJARH AI" },
+      {
+        property: "og:description",
+        content:
+          "Discover and rank Solana traders, investigate their buys independently and paper-trade only what passes DEEJARH's own risk checks.",
+      },
     ],
   }),
-  component: WalletTracker,
+  component: SmartMoney,
 });
 
-const pnlText = (n: number) => `${n >= 0 ? "+" : "-"}${fmtUsd(Math.abs(n))}`;
+function SmartMoney() {
+  const { data, isLoading } = useSmartMoney();
+  const addWallet = useAddSmartMoneyWallet();
+  const removeWallet = useRemoveSmartMoneyWallet();
 
-function WalletTracker() {
-  const ranked = [...trackedWallets].sort((a, b) => b.pnl30d - a.pnl30d);
-  const [sel, setSel] = useState(ranked[0]!.address);
-  const w = ranked.find((x) => x.address === sel)!;
-  const feed = ranked
-    .flatMap((x) => x.activity.map((a) => ({ ...a, label: x.label, address: x.address })))
-    .sort((a, b) => a.minsAgo - b.minsAgo);
-  const totalPnl = ranked.reduce((s, x) => s + x.pnl30d, 0);
-  const avgWin = Math.round(ranked.reduce((s, x) => s + x.winRate, 0) / ranked.length);
+  const traders = data?.traders ?? [];
+  const opportunities = data?.opportunities ?? [];
+  const approved = opportunities.filter((row) => row.opened).length;
+  const rejected = opportunities.filter((row) => row.action === "SKIP").length;
+
+  const mutationError =
+    (addWallet.error instanceof Error && addWallet.error.message) ||
+    (removeWallet.error instanceof Error && removeWallet.error.message) ||
+    null;
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2">
-        {[["Wallets", String(ranked.length)], ["Combined PnL", pnlText(totalPnl)], ["Avg win rate", `${avgWin}%`]].map(([l, v]) => (
-          <div key={l} className="rounded-xl border border-border bg-card p-3">
-            <p className="text-[11px] text-muted-foreground">{l}</p>
-            <p className="font-mono text-base font-semibold md:text-xl">{v}</p>
-          </div>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight">Smart Money</h1>
+          <p className="text-[11px] text-muted-foreground">
+            Discovery → investigation → independent decision. Paper trading only.
+          </p>
+        </div>
+        <DataSourceBadge
+          source={data?.source ?? "DEMO"}
+          updatedAt={data?.updatedAt}
+          stale={false}
+        />
       </div>
+
+      <div className="flex items-start gap-2 rounded-xl border border-success/30 bg-success/10 p-2.5 text-[11px]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+        <span>
+          Live trading is <b>disabled</b>. A tracked trader's buy is never copied blindly — it must
+          pass DEEJARH's own signal, safety, timing and risk gates first.
+        </span>
+      </div>
+
+      {data?.reason && (
+        <p className="rounded-xl border border-warning/30 bg-warning/10 p-2.5 text-[11px] text-warning">
+          {data.reason}
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Headline
+          label="Watched"
+          value={`${data?.watchlist.length ?? 0}/${data?.maxWallets ?? 5}`}
+        />
+        <Headline label="Approved" value={String(approved)} />
+        <Headline label="Rejected" value={String(rejected)} />
+        <Headline
+          label="Paper equity"
+          value={fmtUsd(data?.portfolio.totalEquity ?? data?.paperStartingCapital ?? 1000)}
+        />
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Wallet rankings" action={<span className="flex items-center gap-2 text-[10px] font-bold text-warning">DEMO DATA<Trophy className="h-4 w-4" /></span>}>
-          <ul className="space-y-2">
-            {ranked.map((x, i) => (
-              <li key={x.address}>
-                <button onClick={() => setSel(x.address)} className={cn("flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors", sel === x.address ? "border-primary bg-primary/10" : "border-border bg-muted/30 hover:bg-muted/60")}>
-                  <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full font-mono text-xs font-bold", i === 0 ? "bg-brand text-primary-foreground" : "bg-accent")}>{i + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{x.label}</p>
-                    <p className="font-mono text-xs text-muted-foreground">{shortAddr(x.address)}</p>
-                  </div>
-                  <div className="text-right font-mono text-xs">
-                    <p className={x.pnl30d >= 0 ? "text-success" : "text-destructive"}>{pnlText(x.pnl30d)}</p>
-                    <p className="text-muted-foreground">{x.winRate}% win</p>
-                  </div>
-                </button>
+        <WatchedWallets
+          watchlist={data?.watchlist ?? []}
+          maxWallets={data?.maxWallets ?? 5}
+          providerConfigured={data?.provider.configured ?? false}
+          adding={addWallet.isPending}
+          removing={removeWallet.isPending}
+          error={mutationError}
+          onAdd={(address, label) => addWallet.mutate({ address, ...(label ? { label } : {}) })}
+          onRemove={(address) => removeWallet.mutate({ address })}
+        />
+
+        <div className="space-y-4">
+          <TraderLeaderboard traders={traders} />
+          <div className="px-1">
+            <TraderSummary traders={traders} />
+          </div>
+        </div>
+
+        <TradeFeed trades={data?.trades ?? []} />
+
+        <Panel title="How a buy is decided">
+          <ol className="space-y-1.5 text-xs text-muted-foreground">
+            {[
+              "Trader must have a verified, ranked closed-trade history.",
+              "Wallet must not look like wash trading or a cluster.",
+              "Market snapshot must be fresh (≤ 60s).",
+              "Mint/freeze authority revoked, liquidity and concentration pass.",
+              "Entry must not be too late: lag ≤ 90s, drift ≤ 25%.",
+              "DEEJARH's own signal must say PAPER_BUY_CANDIDATE.",
+              "Risk engine must approve size, daily loss and exposure.",
+              "No duplicate position and no post-exit cooldown.",
+              "Estimated round-trip cost must stay inside budget.",
+            ].map((line, index) => (
+              <li key={line} className="flex gap-2">
+                <span className="font-mono text-[10px] text-primary">{index + 1}.</span>
+                <span>{line}</span>
               </li>
             ))}
-          </ul>
-        </Panel>
-        <Panel title={w.label}>
-          <div className="flex items-center gap-2 rounded-lg bg-muted/40 p-2">
-            <p className="min-w-0 flex-1 break-all font-mono text-xs">{w.address}</p>
-            <button aria-label="Copy address" onClick={() => navigator.clipboard?.writeText(w.address)} className="rounded p-1.5 text-muted-foreground hover:text-foreground"><Copy className="h-4 w-4" /></button>
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 font-mono">
-            <div className="rounded-lg bg-muted/40 p-2"><p className="text-[11px] text-muted-foreground">30d PnL</p><p className={cn("text-sm", w.pnl30d >= 0 ? "text-success" : "text-destructive")}>{pnlText(w.pnl30d)}</p></div>
-            <div className="rounded-lg bg-muted/40 p-2"><p className="text-[11px] text-muted-foreground">Win rate</p><p className="text-sm">{w.winRate}%</p></div>
-            <div className="rounded-lg bg-muted/40 p-2"><p className="text-[11px] text-muted-foreground">Trades</p><p className="text-sm">{w.trades}</p></div>
-          </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-destructive/30">
-            <div className="h-full bg-success" style={{ width: `${w.winRate}%` }} />
-          </div>
-          <p className="mt-4 mb-2 text-xs text-muted-foreground">Recent activity</p>
-          <Activity items={w.activity.map((a) => ({ ...a, label: w.label }))} />
+          </ol>
+          <p className="mt-2 text-[10px] text-muted-foreground">
+            {isLoading
+              ? "Loading snapshot…"
+              : "Every rejection is recorded with the exact gate that failed."}
+          </p>
         </Panel>
       </div>
-      <Panel title="Demo activity feed" action={<span className="text-[10px] font-bold text-warning">DEMO DATA</span>}>
-        <Activity items={feed} />
-      </Panel>
+
+      <OpportunityLog opportunities={opportunities} />
+
+      <CopyPerformance
+        performance={
+          data?.performance ?? {
+            trades: 0,
+            wins: 0,
+            losses: 0,
+            winRate: null,
+            netPnlUsd: 0,
+            profitFactor: null,
+            averageReturnPercent: null,
+            medianReturnPercent: null,
+            averageEntryDelayMs: null,
+            averageEntryDriftPercent: null,
+            copyFidelityPercent: null,
+            fidelitySamples: 0,
+            maxDrawdownUsd: 0,
+            maxDrawdownPercent: 0,
+            equityUsd: 1000,
+            byTrader: [],
+          }
+        }
+        portfolio={
+          data?.portfolio ?? {
+            cash: 1000,
+            openPositions: 0,
+            totalEquity: 1000,
+            realizedPnL: 0,
+            unrealizedPnL: 0,
+            positions: [],
+          }
+        }
+        credits={
+          data?.credits ?? {
+            used: 0,
+            budget: 500000,
+            remaining: 500000,
+            monthlyEstimate: 0,
+            breakdown: [],
+          }
+        }
+        paperStartingCapital={data?.paperStartingCapital ?? 1000}
+      />
     </div>
   );
 }
 
-function Activity({ items }: { items: { side: "Buy" | "Sell"; token: string; amountUsd: number; minsAgo: number; label: string }[] }) {
+function Headline({ label, value }: { label: string; value: string }) {
   return (
-    <ul className="divide-y divide-border">
-      {items.map((a, i) => (
-        <li key={i} className="flex items-center gap-3 py-2.5">
-          <span className={cn("w-11 shrink-0 rounded px-1.5 py-0.5 text-center text-[10px] font-semibold", a.side === "Buy" ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive")}>{a.side}</span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm"><span className="font-medium">{a.token}</span> <span className="text-muted-foreground">· {a.label}</span></p>
-            <p className="text-xs text-muted-foreground">{a.minsAgo}m ago</p>
-          </div>
-          <span className="font-mono text-sm">{fmtUsd(a.amountUsd)}</span>
-        </li>
-      ))}
-    </ul>
+    <div className="rounded-xl border border-border bg-card p-2.5">
+      <p className="text-[10px] text-muted-foreground">{label}</p>
+      <p className="font-mono text-base font-semibold">{value}</p>
+    </div>
   );
 }

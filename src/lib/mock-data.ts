@@ -7,6 +7,9 @@ export type Token = {
   name: string;
   price: number;
   change24h: number;
+  // Short-window changes are only present when the live source reports them.
+  change5m?: number | null;
+  change1h?: number | null;
   volume24h: number;
   liquidity: number;
   mcap: number;

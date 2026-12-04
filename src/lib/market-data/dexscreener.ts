@@ -32,7 +32,7 @@ export type DexPair = {
   baseToken?: { address?: string; name?: string; symbol?: string };
   quoteToken?: { address?: string; symbol?: string };
   priceUsd?: string;
-  priceChange?: { m24?: number; h24?: number };
+  priceChange?: { m5?: number; h1?: number; m24?: number; h24?: number };
   volume?: { h24?: number };
   liquidity?: { usd?: number };
   marketCap?: number;
@@ -84,6 +84,8 @@ export function pairToToken(pair: DexPair): Token | null {
     name: pair.baseToken?.name || symbol,
     price,
     change24h: pair.priceChange?.h24 ?? 0,
+    change5m: typeof pair.priceChange?.m5 === "number" ? pair.priceChange.m5 : null,
+    change1h: typeof pair.priceChange?.h1 === "number" ? pair.priceChange.h1 : null,
     volume24h: pair.volume?.h24 ?? 0,
     liquidity: pair.liquidity?.usd ?? 0,
     mcap: pair.marketCap ?? pair.fdv ?? 0,

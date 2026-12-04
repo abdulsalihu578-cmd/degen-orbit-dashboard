@@ -18,7 +18,7 @@ export class PortfolioManager {
     this.paused = false;
   }
 
-  openPosition(token, amountUSD, entryPrice) {
+  openPosition(token, amountUSD, entryPrice, meta = null) {
     if (this.paused) throw new Error("Trading is paused.");
     if (!token || !Number.isFinite(entryPrice) || entryPrice <= 0) {
       throw new Error("Invalid token or entry price.");
@@ -58,7 +58,11 @@ export class PortfolioManager {
       quantity: amountUSD / entryPrice,
       currentPrice: entryPrice,
       entryFeeUSD,
-      status: "OPEN"
+      status: "OPEN",
+      openedAt: Date.now(),
+      // Phase 3 copy metadata (source wallet, trader entry, lag). Null for the
+      // Phase 2 market-driven entries, which pass no metadata.
+      meta: meta && typeof meta === "object" ? meta : null
     };
 
     this.cash -= amountUSD + entryFeeUSD;
@@ -110,7 +114,13 @@ export class PortfolioManager {
       token,
       proceeds,
       feesUSD: position.entryFeeUSD + exitFeeUSD,
-      profitLoss
+      profitLoss,
+      // Phase 3: callers need the entry side to record a ledger row.
+      amountUSD: position.amountUSD,
+      entryPrice: position.entryPrice,
+      exitPrice: position.currentPrice,
+      meta: position.meta ?? null,
+      openedAt: position.openedAt ?? null
     };
   }
 
@@ -134,7 +144,16 @@ export class PortfolioManager {
       unrealizedPnL,
       realizedPnL: this.realizedPnL,
       feesPaidUSD: this.feesPaidUSD,
-      totalEquity: this.cash + investedValue + unrealizedPnL
+      totalEquity: this.cash + investedValue + unrealizedPnL,
+      positions: positions.map((position) => ({
+        id: position.id,
+        token: position.token,
+        amountUSD: position.amountUSD,
+        entryPrice: position.entryPrice,
+        currentPrice: position.currentPrice,
+        openedAt: position.openedAt ?? null,
+        meta: position.meta ?? null
+      }))
     };
   }
 

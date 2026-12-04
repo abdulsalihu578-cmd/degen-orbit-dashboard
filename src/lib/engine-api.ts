@@ -8,9 +8,13 @@ export type EngineTrade = { id: string; symbol: string; side: "BUY" | "SELL"; am
 
 export const LIVE_TRADING_ENABLED = false as const;
 
+// Virtual paper bankroll. Phase 3 raises the default to $1,000 so position
+// sizing, drawdown and copy-fidelity numbers are meaningful.
+export const DEFAULT_PAPER_STARTING_BALANCE = 1000;
+
 export function parseStartingBalance(raw: unknown): number {
   const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : 1;
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_PAPER_STARTING_BALANCE;
 }
 
 export const engineConfig = {

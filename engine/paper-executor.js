@@ -7,8 +7,9 @@ export class PaperExecutor {
     this.portfolio = portfolio;
   }
 
-  buy(token, amountUSD, price) {
-    return this.portfolio.openPosition(token, amountUSD, price);
+  // `meta` is optional Phase 3 copy context (source wallet, trader entry, lag).
+  buy(token, amountUSD, price, meta = null) {
+    return this.portfolio.openPosition(token, amountUSD, price, meta);
   }
 
   sell(token) {

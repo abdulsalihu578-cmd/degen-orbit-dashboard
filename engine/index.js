@@ -8,6 +8,13 @@ import { SignalEngine } from "./signal-engine.js";
 import { ExitEngine } from "./exit-engine.js";
 import { TokenDiscovery } from "./token-discovery.js";
 
+export { WalletScorer } from "./wallet-scorer.js";
+export { WashTradingDetector } from "./wash-trading.js";
+export { PaperLedger } from "./paper-ledger.js";
+export { assessTokenSafety } from "./token-safety.js";
+export { evaluateBuy, evaluateSell } from "./copy-decision.js";
+export { CopyTradingOrchestrator } from "./copy-orchestrator.js";
+
 export class DeejarhEngine {
   constructor(startingCapital = 1) {
     this.config = CONFIG;

@@ -4,8 +4,8 @@
 import { PaperTradingEngine, type EngineCycleResult } from "../../../engine/paper-orchestrator.js";
 import { loadMarketFeed } from "./feed";
 
-// Matches the dashboard's default paper starting balance.
-const paperEngine = new PaperTradingEngine({ startingCapital: 1 });
+// Matches the dashboard's default paper starting balance ($1,000 virtual).
+const paperEngine = new PaperTradingEngine({ startingCapital: 1000 });
 
 export async function runEngineCycle(): Promise<EngineCycleResult> {
   const feed = await loadMarketFeed();
